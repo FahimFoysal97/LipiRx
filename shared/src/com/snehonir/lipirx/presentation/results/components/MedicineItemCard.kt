@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
@@ -60,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate as rotateDraw
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -194,7 +194,7 @@ fun MedicineItemCard(
         animationSpec = tween(300),
         label = "cardBorder",
     )
-    val cardShape = RoundedCornerShape(20.dp)
+    val cardShape = RoundedCornerShape(16.dp)
 
     Surface(
         modifier = modifier
@@ -207,7 +207,7 @@ fun MedicineItemCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp)
+                .padding(12.dp)
                 .animateContentSize(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -221,15 +221,17 @@ fun MedicineItemCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 44.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .clickable(role = Role.Button) { detailOpen = true },
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     NumberBadge(index)
                     Column(modifier = Modifier.weight(1f)) {
                         TitleLine(title, strength, doseReady, fontSize = 15.sp)
+                        if (summary.isNotBlank()) {
+                            Text(summary, fontSize = 12.sp, color = Lipi.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                         if (flagged) {
                             Text(
                                 text = if (!reviewNote.isNullOrBlank()) {
@@ -243,16 +245,15 @@ fun MedicineItemCard(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                        } else if (summary.isNotBlank()) {
-                            Text(summary, fontSize = 12.sp, color = Lipi.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     StatusCorner(progress, flagged, reduceMotion)
-                    Icon(
-                        Icons.Default.ArrowDropDown,
-                        contentDescription = stringResource(Res.string.cd_expand),
-                        modifier = Modifier.size(24.dp),
+                    val expandLabel = stringResource(Res.string.cd_expand)
+                    Chevron(
                         tint = Lipi.Muted,
+                        modifier = Modifier
+                            .size(18.dp)
+                            .semantics { contentDescription = expandLabel },
                     )
                 }
             } else {
@@ -344,13 +345,14 @@ fun MedicineItemCard(
                                     fontWeight = FontWeight.SemiBold,
                                     color = Lipi.Muted,
                                 )
-                                Icon(
-                                    Icons.Default.ArrowDropDown,
-                                    contentDescription = stringResource(if (brandsOpen) Res.string.cd_collapse else Res.string.cd_expand),
-                                    modifier = Modifier
-                                        .size(22.dp)
-                                        .rotate(rotation),
+                                val toggleLabel = stringResource(if (brandsOpen) Res.string.cd_collapse else Res.string.cd_expand)
+                                Chevron(
                                     tint = Lipi.Muted,
+                                    modifier = Modifier
+                                        .padding(start = 4.dp)
+                                        .size(16.dp)
+                                        .rotate(rotation)
+                                        .semantics { contentDescription = toggleLabel },
                                 )
                             }
                         }
@@ -402,16 +404,30 @@ fun MedicineItemCard(
 private fun NumberBadge(index: Int) {
     Box(
         modifier = Modifier
-            .size(26.dp)
+            .size(24.dp)
             .background(Lipi.Primary, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = "$index",
             color = MaterialTheme.colorScheme.onPrimary,
-            fontSize = 13.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.ExtraBold,
         )
+    }
+}
+
+/** Thin chevron-down, same look as the demo (not the Material filled triangle). */
+@Composable
+private fun Chevron(tint: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val s = size.minDimension
+        val path = Path().apply {
+            moveTo(s * 0.22f, s * 0.38f)
+            lineTo(s * 0.5f, s * 0.66f)
+            lineTo(s * 0.78f, s * 0.38f)
+        }
+        drawPath(path, tint, style = Stroke(width = s * 0.11f, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -426,6 +442,7 @@ private fun TitleLine(
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
+        itemVerticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = title,

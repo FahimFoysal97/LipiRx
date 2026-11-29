@@ -286,7 +286,7 @@ class RxAgentTools(
 
     // ---------- Local deterministic rules ----------
 
-    private fun applyLocalEntityNormalizations(items: List<MedicineItem>): List<MedicineItem> =
+    internal fun applyLocalEntityNormalizations(items: List<MedicineItem>): List<MedicineItem> =
         items.map { item ->
             val unitsMissing = item.units <= 0
             item.copy(
@@ -297,9 +297,10 @@ class RxAgentTools(
             )
         }
 
-    private fun applyLocalSafetyRules(items: List<MedicineItem>): List<MedicineItem> =
+    internal fun applyLocalSafetyRules(items: List<MedicineItem>): List<MedicineItem> =
         items.map { item ->
-            val needsReview = item.confidenceEnum.isLow ||
+            val needsReview = item.needsReview ||
+                    item.confidenceEnum.isLow ||
                     item.enrichmentConfidenceEnum.isLow ||
                     item.possibleMisreading.isNotBlank() ||
                     item.units > HIGH_VOLUME_UNITS

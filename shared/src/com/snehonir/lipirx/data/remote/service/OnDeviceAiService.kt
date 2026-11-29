@@ -1,6 +1,7 @@
 package com.snehonir.lipirx.data.remote.service
 
 import com.snehonir.lipirx.data.local.scanInstalledOnDeviceModels
+import com.snehonir.lipirx.data.remote.dto.GeminiTwoPassResponse
 import com.snehonir.lipirx.data.remote.dto.ModelInfoDto
 import com.snehonir.lipirx.domain.model.AiProvider
 import com.snehonir.lipirx.domain.model.MedicineItem
@@ -116,12 +117,26 @@ class OnDeviceAiService(
 
     private suspend fun parseMedicineItemsFromText(rawText: String): Result<List<MedicineItem>> {
         val cleaned = cleanJson(rawText)
+        val sanitized = AiServiceUtils.sanitizeJsonString(cleaned)
 
-        runCatching { jsonParser.decodeFromString<List<MedicineItem>>(cleaned) }
+        runCatching {
+            val twoPass = jsonParser.decodeFromString<GeminiTwoPassResponse>(sanitized)
+            if (twoPass.transcription != null || twoPass.enrichment != null) {
+                val merged = AiServiceUtils.mergeTranscriptionAndEnrichment(
+                    transcription = twoPass.transcription ?: emptyList(),
+                    enrichment = twoPass.enrichment ?: emptyList()
+                )
+                if (merged.isNotEmpty()) {
+                    return Result.success(merged)
+                }
+            }
+        }
+
+        runCatching { jsonParser.decodeFromString<List<MedicineItem>>(sanitized) }
             .getOrNull()
             ?.let { return Result.success(it) }
 
-        runCatching { jsonParser.decodeFromString<MedicineItem>(cleaned) }
+        runCatching { jsonParser.decodeFromString<MedicineItem>(sanitized) }
             .getOrNull()
             ?.let { return Result.success(listOf(it)) }
 

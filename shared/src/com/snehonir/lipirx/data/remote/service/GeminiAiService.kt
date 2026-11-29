@@ -252,117 +252,23 @@ class GeminiAiService(
             ?: throw IllegalStateException("No text response received from Gemini API.")
 
         val cleanedJson = cleanJsonResponse(rawContent)
-        return jsonParser.decodeFromString<GeminiTwoPassResponse>(cleanedJson)
+        val start = cleanedJson.indexOf('{')
+        val end = cleanedJson.lastIndexOf('}')
+        val jsonToDecode = if (start != -1 && end > start) {
+            cleanedJson.substring(start, end + 1)
+        } else {
+            cleanedJson
+        }
+        val sanitized = AiServiceUtils.sanitizeJsonString(jsonToDecode)
+        return jsonParser.decodeFromString<GeminiTwoPassResponse>(sanitized)
     }
 
     internal fun merge(
         transcription: List<GeminiTranscriptionDto>,
         enrichment: List<GeminiEnrichmentDto>
-    ): List<MedicineItem> {
-        if (transcription.isEmpty()) return emptyList()
+    ): List<MedicineItem> = AiServiceUtils.mergeTranscriptionAndEnrichment(transcription, enrichment)
 
-        val enrichmentMap = enrichment.associateBy { it.id }
-
-        return transcription.map { t ->
-            val e = enrichmentMap[t.id]
-
-            val medicineName = t.medicineNameWritten
-            val strengthValue = t.strengthValue
-            val strengthUnit = t.strengthUnit
-            val strengthNote = if (strengthValue.isBlank()) "not stated" else ""
-
-            val recognized = e?.brandRecognized ?: false
-            val genericName = if (e != null && e.genericName.isNotBlank()) e.genericName else t.genericNameWritten
-            val similar = e?.similarBrands ?: emptyList()
-
-            val possibleMisreading = e?.possibleMisreading ?: ""
-            val needsReview = !recognized || possibleMisreading.isNotBlank() || t.confidence.equals("low", ignoreCase = true)
-
-            val possibleStrengths = e?.possibleStrengths ?: emptyList()
-            val assumedStrength = e?.assumedStrength ?: ""
-            val strengthSource = e?.strengthSource ?: ""
-            val prescribedBrandFull = e?.prescribedBrandFull ?: ""
-            val enrichmentConfidence = e?.enrichmentConfidence ?: "low"
-
-            val unitsToDispense = t.units ?: 1
-            val unitTypeString = t.unitType?.ifBlank { "pcs" } ?: "pcs"
-
-            MedicineItem(
-                medicineName = medicineName,
-                prescribedBrandFull = prescribedBrandFull,
-                genericName = genericName,
-                dosageForm = t.dosageForm,
-                strengthValue = strengthValue,
-                strengthUnit = strengthUnit,
-                strengthNote = strengthNote,
-                doseAmount = t.doseAmount,
-                doseUnit = t.doseUnit,
-                frequencyPerDay = t.frequencyPerDay,
-                schedule = t.schedule,
-                instructions = t.instructions,
-                duration = t.duration,
-                units = unitsToDispense,
-                unitType = unitTypeString,
-                totalVolumeNeededMl = t.totalVolumeNeededMl,
-                patientAgeGroup = t.patientAgeGroup,
-                confidence = t.confidence.ifBlank { "high" },
-                similarBrands = similar,
-                brandRecognized = recognized,
-                possibleStrengths = possibleStrengths,
-                assumedStrength = assumedStrength,
-                strengthSource = strengthSource,
-                possibleMisreading = possibleMisreading,
-                enrichmentConfidence = enrichmentConfidence,
-                needsReview = needsReview
-            )
-        }
-    }
-
-    private fun cleanJsonResponse(rawText: String): String {
-        var trimmed = rawText.trim()
-        if (trimmed.startsWith("```")) {
-            trimmed = trimmed.substringAfter("\n").substringBeforeLast("```").trim()
-        }
-        return sanitizeJsonString(trimmed)
-    }
-
-    private fun sanitizeJsonString(rawJson: String): String {
-        val sb = StringBuilder()
-        var inString = false
-        var isEscaped = false
-
-        for (i in rawJson.indices) {
-            val ch = rawJson[i]
-            if (inString) {
-                if (isEscaped) {
-                    sb.append(ch)
-                    isEscaped = false
-                } else if (ch == '\\') {
-                    sb.append(ch)
-                    isEscaped = true
-                } else if (ch == '"') {
-                    val nextNonSpace = rawJson.substring(i + 1).trimStart().firstOrNull()
-                    if (nextNonSpace != null && nextNonSpace !in listOf(':', '}', ',', ']', '\n', '\r')) {
-                        sb.append("\\\"")
-                    } else {
-                        sb.append(ch)
-                        inString = false
-                    }
-                } else if (ch == '\n' || ch == '\r') {
-                    sb.append("\\n")
-                } else {
-                    sb.append(ch)
-                }
-            } else {
-                if (ch == '"') {
-                    inString = true
-                }
-                sb.append(ch)
-            }
-        }
-        val result = sb.toString()
-        return if (inString) "$result\"" else result
-    }
+    private fun cleanJsonResponse(rawText: String): String = AiServiceUtils.cleanJsonResponse(rawText)
 
     companion object {
         private const val TAG = "GeminiAiService"

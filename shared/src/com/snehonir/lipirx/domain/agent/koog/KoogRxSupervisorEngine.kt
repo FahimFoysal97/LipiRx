@@ -172,8 +172,9 @@ class KoogRxSupervisorEngine(
                     }.awaitAll()
                 }
 
+                val mergedItems = rxAgentTools.mergeParallelResults(state.items, parallelResults.map { it.result })
                 // Publish the merged items first so the UI never shows a finished agent with stale data.
-                onEvent(PipelineEvent.ItemsUpdated(rxAgentTools.mergeParallelResults(state.items, parallelResults.map { it.result })))
+                onEvent(PipelineEvent.ItemsUpdated(mergedItems))
 
                 parallelResults.forEach { workerRes ->
                     repository.saveAgentTrace(
@@ -191,8 +192,6 @@ class KoogRxSupervisorEngine(
                     )
                     onEvent(finishedEvent(workerRes.agentType, workerRes.result))
                 }
-
-                val mergedItems = rxAgentTools.mergeParallelResults(state.items, parallelResults.map { it.result })
                 val workerRecords = parallelResults.map { workerRes ->
                     AgentExecutionRecord(
                         agentType = workerRes.agentType,
@@ -357,8 +356,21 @@ class KoogRxSupervisorEngine(
             )
         }
 
+        val hasReviewItems = state.items.any { it.needsReview || it.confidenceEnum.isLow }
+        val finalSuspended = state.isSuspendedForApproval || hasReviewItems || !state.safetyAudited
+        val finalApprovalReason = when {
+            state.isSuspendedForApproval && state.approvalReason.isNotBlank() -> state.approvalReason
+            !state.safetyAudited -> ClinicalApprovalReasons.auditAgentFailed("Safety audit was not completed within supervisor turn limit")
+            hasReviewItems -> ClinicalApprovalReasons.FLAGGED_ITEMS_VERIFICATION
+            else -> state.approvalReason
+        }
+        val finalState = state.copy(
+            isSuspendedForApproval = finalSuspended,
+            approvalReason = finalApprovalReason
+        )
+
         onProgress(RxAgentType.SAFETY_AUDITOR, getString(Res.string.status_finalizing_audit))
-        if (state.isSuspendedForApproval) {
+        if (finalState.isSuspendedForApproval) {
             onEvent(PipelineEvent.Suspended(getString(Res.string.reason_suspended)))
         } else {
             onEvent(PipelineEvent.Finalizing(getString(Res.string.reason_finalizing)))
@@ -366,12 +378,12 @@ class KoogRxSupervisorEngine(
 
         return Result.success(
             OrchestrationResult(
-                items = state.items,
-                safetyAudited = state.safetyAudited,
-                entityParsed = state.entityParsed,
-                isSuspendedForApproval = state.isSuspendedForApproval,
-                approvalReason = state.approvalReason,
-                executionHistory = state.history
+                items = finalState.items,
+                safetyAudited = finalState.safetyAudited,
+                entityParsed = finalState.entityParsed,
+                isSuspendedForApproval = finalState.isSuspendedForApproval,
+                approvalReason = finalState.approvalReason,
+                executionHistory = finalState.history
             )
         )
     }

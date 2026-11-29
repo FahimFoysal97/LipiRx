@@ -1,5 +1,6 @@
 package com.snehonir.lipirx.domain.agent
 
+import com.snehonir.lipirx.data.remote.service.AiServiceUtils
 import com.snehonir.lipirx.data.remote.service.CompositeAiService
 import com.snehonir.lipirx.domain.model.AiProvider
 import com.snehonir.lipirx.domain.model.ClinicalApprovalReasons
@@ -313,16 +314,13 @@ class RxSupervisorAgent(
     }
 
     private fun cleanJson(rawText: String): String {
-        var trimmed = rawText.trim()
-        if (trimmed.startsWith("```")) {
-            trimmed = trimmed.substringAfter("\n").substringBeforeLast("```").trim()
-        }
-        val start = trimmed.indexOf('{')
-        val end = trimmed.lastIndexOf('}')
-        return if (start != -1 && end != -1 && end >= start) {
-            trimmed.substring(start, end + 1)
+        val cleaned = AiServiceUtils.cleanJsonResponse(rawText)
+        val start = cleaned.indexOf('{')
+        val end = cleaned.lastIndexOf('}')
+        return if (start != -1 && end > start) {
+            cleaned.substring(start, end + 1)
         } else {
-            trimmed
+            cleaned
         }
     }
 

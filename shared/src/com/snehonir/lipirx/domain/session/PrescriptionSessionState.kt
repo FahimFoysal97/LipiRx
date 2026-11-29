@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 data class SessionData(
     val imageByteArray: ByteArray? = null,
     val isLoading: Boolean = false,
+    val activeScanLoading: Boolean = false,
     val loadingStep: Int = 0,
     val loadingStatusText: String = "",
     val activeAgentProgressPercent: Int = 0,
@@ -38,6 +39,7 @@ data class SessionData(
         if (other !is SessionData) return false
 
         if (isLoading != other.isLoading) return false
+        if (activeScanLoading != other.activeScanLoading) return false
         if (loadingStep != other.loadingStep) return false
         if (loadingStatusText != other.loadingStatusText) return false
         if (activeAgentProgressPercent != other.activeAgentProgressPercent) return false
@@ -59,6 +61,7 @@ data class SessionData(
 
     override fun hashCode(): Int {
         var result = isLoading.hashCode()
+        result = 31 * result + activeScanLoading.hashCode()
         result = 31 * result + loadingStep.hashCode()
         result = 31 * result + loadingStatusText.hashCode()
         result = 31 * result + activeAgentProgressPercent.hashCode()
@@ -87,6 +90,7 @@ class PrescriptionSessionState {
         _session.update {
             it.copy(
                 isLoading = true,
+                activeScanLoading = true,
                 errorMessage = null,
                 medicines = persistentListOf(),
                 activeScanMedicines = persistentListOf()
@@ -103,6 +107,7 @@ class PrescriptionSessionState {
         _session.update {
             it.copy(
                 isLoading = false,
+                activeScanLoading = false,
                 loadingStep = 0,
                 loadingStatusText = "",
                 activeAgentProgressPercent = 0,
@@ -122,7 +127,7 @@ class PrescriptionSessionState {
     fun applyProgress(event: PipelineEvent) {
         _session.update {
             when {
-                !it.isLoading -> it
+                !it.isLoading && !it.activeScanLoading -> it
                 // Real items stream in while agents work, so the list screen can fill card by card.
                 event is PipelineEvent.ItemsUpdated -> {
                     val newItems = event.items.toImmutableList()
@@ -142,6 +147,8 @@ class PrescriptionSessionState {
             it.copy(
                 imageByteArray = bytes,
                 errorMessage = null,
+                isLoading = false,
+                activeScanLoading = false,
                 medicines = persistentListOf(),
                 activeScanMedicines = persistentListOf(),
                 selectedHistoryItem = null
@@ -157,8 +164,10 @@ class PrescriptionSessionState {
         agent: RxAgentType = RxAgentType.SUPERVISOR
     ) {
         _session.update {
+            val isUiLoading = if (it.selectedHistoryItem == null) isLoading else false
             val next = it.copy(
-                isLoading = isLoading,
+                isLoading = isUiLoading,
+                activeScanLoading = isLoading,
                 loadingStep = step,
                 loadingStatusText = statusText,
                 activeAgentProgressPercent = progressPercent,
@@ -188,6 +197,7 @@ class PrescriptionSessionState {
         _session.update {
             it.copy(
                 isLoading = false,
+                activeScanLoading = false,
                 medicines = if (it.selectedHistoryItem == null) immutableList else it.medicines,
                 activeScanMedicines = immutableList,
                 isSuspendedForApproval = isSuspended,
@@ -212,6 +222,7 @@ class PrescriptionSessionState {
         _session.update {
             it.copy(
                 activeScanMedicines = if (it.selectedHistoryItem == null) it.medicines else it.activeScanMedicines,
+                activeScanLoading = if (it.selectedHistoryItem == null) it.isLoading else it.activeScanLoading,
                 selectedHistoryItem = record,
                 medicines = medicines.toImmutableList(),
                 imageByteArray = null,
@@ -227,7 +238,8 @@ class PrescriptionSessionState {
         _session.update {
             it.copy(
                 selectedHistoryItem = null,
-                medicines = it.activeScanMedicines
+                medicines = it.activeScanMedicines,
+                isLoading = it.activeScanLoading
             )
         }
     }

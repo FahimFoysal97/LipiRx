@@ -1,7 +1,9 @@
 package com.snehonir.lipirx.data.remote.service
 
 import com.snehonir.lipirx.common.AppConstants
+import com.snehonir.lipirx.data.remote.dto.GeminiTwoPassResponse
 import com.snehonir.lipirx.data.remote.dto.ModelInfoDto
+import com.snehonir.lipirx.data.remote.prompt.SINGLE_CALL_PROMPT
 import com.snehonir.lipirx.domain.model.AiProvider
 import com.snehonir.lipirx.domain.model.MedicineItem
 import com.snehonir.lipirx.resources.Res
@@ -15,6 +17,7 @@ import com.snehonir.lipirx.resources.status_matching_brands
 import com.snehonir.lipirx.resources.status_reading_handwriting
 import io.github.aakira.napier.Napier
 import io.ktor.client.HttpClient
+import io.ktor.client.request.get
 import io.ktor.client.request.headers
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -119,7 +122,7 @@ class ClaudeAiService(
         Napier.d("[$flow] Encoding ${imageByteArray.size} bytes as Base64 for Claude model '$model'...", tag = TAG)
 
         val base64Data = Base64.encode(imageByteArray)
-        val promptText = "Analyze this handwritten doctor prescription and return ONLY a raw JSON array of prescribed medicines matching standard schema."
+        val promptText = SINGLE_CALL_PROMPT
 
         onProgress(1, getString(Res.string.status_agent_active))
 
@@ -258,7 +261,7 @@ class ClaudeAiService(
 
         val targetUrl = customUrl.ifBlank { AppConstants.CLAUDE_MODELS_ENDPOINT }.trim()
 
-        val response = httpClient.post(targetUrl) {
+        val response = httpClient.get(targetUrl) {
             headers {
                 append(AppConstants.CLAUDE_HEADER_API_KEY, targetApiKey)
                 append(AppConstants.CLAUDE_HEADER_VERSION, AppConstants.CLAUDE_API_VERSION)
@@ -284,12 +287,17 @@ class ClaudeAiService(
     }
 
     private fun parseMedicinesFromJson(jsonText: String): List<MedicineItem> {
-        val cleaned = jsonText.substringAfter("[").substringBeforeLast("]")
-        if (cleaned.isBlank()) return emptyList()
-        val wrappedJson = "[$cleaned]"
-        return runCatching {
-            jsonParser.decodeFromString<List<MedicineItem>>(wrappedJson)
-        }.getOrDefault(emptyList())
+        val cleanedJson = AiServiceUtils.cleanJsonResponse(jsonText)
+        val start = cleanedJson.indexOf('{')
+        val end = cleanedJson.lastIndexOf('}')
+        if (start == -1 || end <= start) return emptyList()
+        val jsonToDecode = cleanedJson.substring(start, end + 1)
+        val sanitized = AiServiceUtils.sanitizeJsonString(jsonToDecode)
+        val twoPass = jsonParser.decodeFromString<GeminiTwoPassResponse>(sanitized)
+        return AiServiceUtils.mergeTranscriptionAndEnrichment(
+            transcription = twoPass.transcription ?: emptyList(),
+            enrichment = twoPass.enrichment ?: emptyList()
+        )
     }
 
     companion object {
