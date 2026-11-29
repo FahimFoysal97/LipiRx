@@ -6,7 +6,7 @@
 [![iOS](https://img.shields.io/badge/iOS-000000?style=flat&logo=apple&logoColor=white)](https://developer.apple.com/ios/)
 [![Koog Multi-Agent](https://img.shields.io/badge/Koog_Multi--Agent-000000?style=flat&logo=jetbrains&logoColor=white)](https://github.com/JetBrains)
 [![MCP Protocol](https://img.shields.io/badge/MCP_Protocol-8A2BE2?style=flat&logo=json&logoColor=white)](https://modelcontextprotocol.io/)
-[![Release v0.6.5](https://img.shields.io/badge/Release_v0.6.5-0B7A6E?style=flat&logo=github&logoColor=white)](https://github.com/FahimFoysal97/LipiRx/releases)
+[![Release v0.6.6](https://img.shields.io/badge/Release_v0.6.6-0B7A6E?style=flat&logo=github&logoColor=white)](https://github.com/FahimFoysal97/LipiRx/releases)
 [![MIT License](https://img.shields.io/badge/License-MIT-482880?style=flat&logo=open-source-initiative&logoColor=white)](LICENSE)
 
 **LipiRx** is a modern Kotlin Multiplatform (KMP) and Compose Multiplatform mobile application designed for retail pharmacies in Bangladesh. It leverages a **Supervisor-Driven Multi-Agent AI System** built with **JetBrains Koog Architecture** to scan handwritten doctor prescriptions and automatically extract, normalize, enrich, and safety-audit medicine brand names, generic compositions, dosage schedules, and calculated quantities.
@@ -202,7 +202,14 @@ LipiRx includes a complete **Model Context Protocol (MCP)** server engine (`Lipi
 
 ## 📱 Edge On-Device AI & LiteRT-LM Support
 
-LipiRx includes native **On-Device SLM** execution using Google's **LiteRT-LM** (`litertlm-android`) and LiteRT runtime (`.litertlm` and `.tflite` model files).
+LipiRx includes native **On-Device Edge AI** execution powered by Google's **LiteRT-LM** (`litertlm-android`), Google ML Kit Text Recognition (`com.google.mlkit:text-recognition`), and image preprocessing utilities.
+
+### ⚡ Edge AI & Performance Innovations
+- **On-Device ML Kit Pre-OCR (`OnDeviceOcrEngine`)**: Runs Google ML Kit Text Recognition on Android for an instant (~50ms) local handwriting extraction pre-pass before running local SLMs or cloud Vision APIs.
+- **Image Preprocessing & WebP Compression (`compressAndScalePrescriptionImage`)**: Automatically scales high-resolution camera photos to 1024px max-edge and compresses bytes into WebP format, cutting upload bandwidth by 70–80% and accelerating cloud Vision responses.
+- **LiteRT Hardware Acceleration Fallbacks (`OnDeviceLlmEngine`)**: Dynamically attempts hardware backends in sequence (`Backend.NPU()` $\rightarrow$ `Backend.GPU()` $\rightarrow$ `Backend.CPU()`), testing native conversation initialization to automatically fall back if an NPU driver is unsupported.
+- **SAF Scoped Storage Folder Access (`FolderPicker`)**: Uses Android's Storage Access Framework (`takePersistableUriPermission`) and system cursor queries (`ContentResolver` / `DocumentFile`) to load `.litertlm`, `.tflite`, `.bin`, and `.gguf` model files from custom storage directories (such as `/storage/emulated/0/Models`).
+- **Dynamic Strategy Re-assignment (`ManageOnDeviceStrategyUseCase`)**: Automatically re-assigns per-agent tool providers (e.g. setting all 4 agents to `On-Device SLM` when `ON_DEVICE_ONLY` is selected, or restoring cloud providers when `CLOUD_ONLY` is picked) and synchronizes Compose UI state in real-time.
 
 ### On-Device Execution Strategies
 - **Hybrid Fallback** *(Default)*: Cloud AI First (3 attempts) → Automatic On-Device SLM Fallback on network drops, server errors, or API quota limits.
