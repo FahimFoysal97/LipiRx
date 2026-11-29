@@ -1,6 +1,7 @@
 package com.snehonir.lipirx.domain.usecase
 
 import com.snehonir.lipirx.data.local.entity.ProviderConfigEntity
+import com.snehonir.lipirx.data.local.scanInstalledOnDeviceModels
 import com.snehonir.lipirx.domain.agent.AgentConfig
 import com.snehonir.lipirx.domain.agent.RxAgentType
 import com.snehonir.lipirx.domain.common.LipiRxNoParams
@@ -8,7 +9,6 @@ import com.snehonir.lipirx.domain.common.LipiRxSuspendUseCase
 import com.snehonir.lipirx.domain.mcp.McpServerController
 import com.snehonir.lipirx.domain.model.AiProvider
 import com.snehonir.lipirx.domain.model.OnDeviceStrategy
-import com.snehonir.lipirx.domain.model.ThemeMode
 import com.snehonir.lipirx.domain.repository.PrescriptionRepository
 
 // ── Read Provider Configuration ──────────────────────────────────────────────
@@ -24,13 +24,13 @@ class GetProviderConfigUseCase(
     }
 }
 
-// ── Save Provider Credentials & URLs ─────────────────────────────────────────
+// ── Save Provider Configuration ──────────────────────────────────────────────
 data class SaveProviderConfigParams(
-    val providerType: String,
-    val customUrl: String,
-    val apiKey: String,
-    val modelName: String,
-    val themeMode: String = ThemeMode.SYSTEM.id,
+    val providerType: String = "",
+    val customUrl: String = "",
+    val apiKey: String = "",
+    val modelName: String = "",
+    val themeMode: String = "system",
     val flow: String = ""
 )
 
@@ -52,28 +52,18 @@ class SaveProviderConfigUseCase(
     }
 }
 
-// ── Read Per-Agent AI Assignments Matrix ─────────────────────────────────────
-class GetAgentConfigsUseCase(
-    private val repository: PrescriptionRepository
-) : LipiRxSuspendUseCase<LipiRxNoParams, Map<RxAgentType, AgentConfig>> {
-
-    override suspend fun invoke(params: LipiRxNoParams): Result<Map<RxAgentType, AgentConfig>> {
-        val flow = GetAgentConfigsUseCase::class.simpleName ?: ""
-        return repository.safeDbCall(flow) {
-            repository.getAllAgentConfigs()
-        }
-    }
-}
-
-// ── Save Per-Agent AI Assignments ────────────────────────────────────────────
+// ── Save Per-Agent Tool Configuration ───────────────────────────────────────
 data class SaveAgentConfigParams(
     val agentType: RxAgentType,
     val provider: AiProvider,
-    val modelName: String = "",
+    val selectedModel: String = "",
+    val modelName: String = selectedModel,
     val fallbackProvider: AiProvider? = null,
     val fallbackModel: String = "",
     val flow: String = ""
-)
+) {
+    val effectiveModel: String get() = modelName.ifBlank { selectedModel }
+}
 
 class SaveAgentConfigUseCase(
     private val repository: PrescriptionRepository
@@ -84,11 +74,26 @@ class SaveAgentConfigUseCase(
             repository.saveAgentConfig(
                 agentType = params.agentType,
                 provider = params.provider,
-                modelName = params.modelName,
+                modelName = params.effectiveModel,
                 fallbackProvider = params.fallbackProvider,
                 fallbackModel = params.fallbackModel,
                 flow = params.flow
             )
+        }
+    }
+}
+
+// ── Read All Agent Tool Configurations ───────────────────────────────────────
+class GetAgentConfigsUseCase(
+    private val repository: PrescriptionRepository
+) : LipiRxSuspendUseCase<LipiRxNoParams, Map<RxAgentType, AgentConfig>> {
+
+    override suspend fun invoke(params: LipiRxNoParams): Result<Map<RxAgentType, AgentConfig>> {
+        val flow = GetAgentConfigsUseCase::class.simpleName ?: ""
+        return repository.safeDbCall(flow) {
+            RxAgentType.entries.associateWith { agentType ->
+                repository.getAgentConfig(agentType)
+            }
         }
     }
 }
@@ -110,21 +115,35 @@ class ManageOnDeviceStrategyUseCase(
             if (strategy != null) {
                 repository.saveOnDeviceStrategy(strategy, params.flow)
 
+                val savedSlmPath = repository.getSlmModelDirectory()
+                val installedSlms = scanInstalledOnDeviceModels(savedSlmPath)
+                val defaultSlmModel = repository.getLastSelectedModel(AiProvider.OnDevice, flow = params.flow)
+                    .ifBlank { installedSlms.firstOrNull()?.name.orEmpty() }
+
                 when (strategy) {
                     OnDeviceStrategy.ON_DEVICE_ONLY, OnDeviceStrategy.ON_DEVICE_FIRST -> {
                         RxAgentType.entries.forEach { agentType ->
                             val currentConfig = repository.getAgentConfig(agentType)
                             val fallbackProv = if (strategy == OnDeviceStrategy.ON_DEVICE_FIRST) {
-                                currentConfig.fallbackProvider ?: AiProvider.Gemini
+                                if (currentConfig.fallbackProvider != null && currentConfig.fallbackProvider != AiProvider.OnDevice) {
+                                    currentConfig.fallbackProvider
+                                } else {
+                                    AiProvider.Gemini
+                                }
                             } else {
                                 currentConfig.fallbackProvider
+                            }
+                            val fallbackModel = if (fallbackProv != null) {
+                                repository.getLastSelectedModel(fallbackProv, flow = params.flow).ifBlank { fallbackProv.defaultModel }
+                            } else {
+                                ""
                             }
                             repository.saveAgentConfig(
                                 agentType = agentType,
                                 provider = AiProvider.OnDevice,
-                                modelName = currentConfig.selectedModel,
+                                modelName = defaultSlmModel,
                                 fallbackProvider = fallbackProv,
-                                fallbackModel = currentConfig.fallbackModel,
+                                fallbackModel = fallbackModel,
                                 flow = params.flow
                             )
                         }
@@ -132,37 +151,39 @@ class ManageOnDeviceStrategyUseCase(
                     OnDeviceStrategy.CLOUD_ONLY -> {
                         RxAgentType.entries.forEach { agentType ->
                             val currentConfig = repository.getAgentConfig(agentType)
-                            if (currentConfig.provider == AiProvider.OnDevice) {
-                                val targetProvider = if (agentType.defaultProvider != AiProvider.OnDevice) {
-                                    agentType.defaultProvider
-                                } else {
-                                    AiProvider.Gemini
-                                }
-                                repository.saveAgentConfig(
-                                    agentType = agentType,
-                                    provider = targetProvider,
-                                    modelName = currentConfig.selectedModel,
-                                    fallbackProvider = currentConfig.fallbackProvider,
-                                    fallbackModel = currentConfig.fallbackModel,
-                                    flow = params.flow
-                                )
+                            val targetProvider = if (currentConfig.provider == AiProvider.OnDevice) {
+                                if (agentType.defaultProvider != AiProvider.OnDevice) agentType.defaultProvider else AiProvider.Gemini
+                            } else {
+                                currentConfig.provider
                             }
+                            val cloudModel = repository.getLastSelectedModel(targetProvider, flow = params.flow)
+                                .ifBlank { targetProvider.defaultModel }
+                            repository.saveAgentConfig(
+                                agentType = agentType,
+                                provider = targetProvider,
+                                modelName = cloudModel,
+                                fallbackProvider = currentConfig.fallbackProvider,
+                                fallbackModel = currentConfig.fallbackModel,
+                                flow = params.flow
+                            )
                         }
                     }
                     OnDeviceStrategy.HYBRID_FALLBACK -> {
                         RxAgentType.entries.forEach { agentType ->
                             val currentConfig = repository.getAgentConfig(agentType)
                             val targetPrimary = if (currentConfig.provider == AiProvider.OnDevice) {
-                                agentType.defaultProvider
+                                if (agentType.defaultProvider != AiProvider.OnDevice) agentType.defaultProvider else AiProvider.Gemini
                             } else {
                                 currentConfig.provider
                             }
+                            val primaryModel = repository.getLastSelectedModel(targetPrimary, flow = params.flow)
+                                .ifBlank { targetPrimary.defaultModel }
                             repository.saveAgentConfig(
                                 agentType = agentType,
                                 provider = targetPrimary,
-                                modelName = currentConfig.selectedModel,
+                                modelName = primaryModel,
                                 fallbackProvider = AiProvider.OnDevice,
-                                fallbackModel = currentConfig.fallbackModel,
+                                fallbackModel = defaultSlmModel,
                                 flow = params.flow
                             )
                         }
