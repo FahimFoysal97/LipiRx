@@ -271,8 +271,10 @@ class SettingsViewModel(
         updateState { copy(onDeviceStrategy = strategy) }
         launchSafe(Dispatchers.Default) {
             manageOnDeviceStrategyUseCase(StrategyParams(strategy = strategy, flow = flow))
+            val updatedConfigs = getAgentConfigsUseCase(LipiRxNoParams).getOrDefault(emptyMap()).toImmutableMap()
+            updateState { copy(agentConfigs = updatedConfigs) }
+            fetchModelsForProvider(AiProvider.OnDevice, flow = "$flow -> fetchModelsForProvider.OnDevice")
         }
-        fetchModelsForProvider(AiProvider.OnDevice, flow = "$flow -> fetchModelsForProvider.OnDevice")
     }
 
     fun onSaveSlmDirectoryPath(path: String, flow: String = "App -> $TAG.onSaveSlmDirectoryPath") {
@@ -280,8 +282,8 @@ class SettingsViewModel(
         updateState { copy(slmModelDirectory = trimmed) }
         launchSafe(Dispatchers.Default) {
             manageOnDeviceStrategyUseCase(StrategyParams(slmDirectoryPath = trimmed, flow = flow))
+            fetchModelsForProvider(AiProvider.OnDevice, flow = "$flow -> fetchModelsForProvider.OnDevice")
         }
-        fetchModelsForProvider(AiProvider.OnDevice, flow = "$flow -> fetchModelsForProvider.OnDevice")
     }
 
     fun updateThemeMode(themeMode: ThemeMode, flow: String = "App -> $TAG.updateThemeMode") {

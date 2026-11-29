@@ -1353,7 +1353,8 @@ private fun providerOptions(
 
 private fun formatModelDisplayName(modelName: String): String {
     if (modelName.isBlank()) return ""
-    var result = modelName.removePrefix(AppConstants.MODEL_PREFIX_GEMINI)
+    var result = modelName.substringAfterLast("/").substringAfterLast("%2F")
+    result = result.removePrefix(AppConstants.MODEL_PREFIX_GEMINI)
     AppConstants.SLM_MODEL_EXTENSIONS.forEach { ext ->
         if (result.endsWith(ext, ignoreCase = true)) {
             result = result.dropLast(ext.length)

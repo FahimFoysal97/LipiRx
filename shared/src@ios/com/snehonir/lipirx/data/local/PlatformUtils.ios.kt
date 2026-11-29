@@ -24,3 +24,11 @@ actual fun formatEpochMillisToDateTime(epochMillis: Long): String {
 actual fun scanInstalledOnDeviceModels(customDirectoryPath: String?): List<ModelInfoDto> {
     return emptyList()
 }
+
+actual fun compressAndScalePrescriptionImage(
+    imageBytes: ByteArray,
+    maxDimensionPx: Int,
+    quality: Int
+): ByteArray {
+    return imageBytes
+}

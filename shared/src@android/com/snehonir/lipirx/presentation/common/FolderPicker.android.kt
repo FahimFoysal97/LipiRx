@@ -11,15 +11,18 @@ import io.github.aakira.napier.Napier
 
 @Composable
 actual fun rememberFolderPickerLauncher(onFolderSelected: (folderPath: String) -> Unit): () -> Unit {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri: Uri? ->
         if (uri != null) {
+            runCatching {
+                val takeFlags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                context.contentResolver.takePersistableUriPermission(uri, takeFlags)
+            }
             val resolvedPath = parseTreeUriToPath(uri)
             Napier.d("Selected folder Uri: $uri -> Resolved path: '$resolvedPath'", tag = "FolderPicker")
-            if (resolvedPath.isNotBlank()) {
-                onFolderSelected(resolvedPath)
-            }
+            onFolderSelected(uri.toString())
         }
     }
 

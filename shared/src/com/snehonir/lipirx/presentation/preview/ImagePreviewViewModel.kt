@@ -1,5 +1,6 @@
 package com.snehonir.lipirx.presentation.preview
 
+import com.snehonir.lipirx.data.local.compressAndScalePrescriptionImage
 import com.snehonir.lipirx.domain.common.LipiRxNoParams
 import com.snehonir.lipirx.domain.session.PrescriptionSessionState
 import com.snehonir.lipirx.domain.usecase.GetAgentConfigsUseCase
@@ -66,12 +67,13 @@ class ImagePreviewViewModel(
         }
 
         launchSafe {
+            val processedBytes = compressAndScalePrescriptionImage(bytes)
             val currentAgentConfigs = getAgentConfigsUseCase(LipiRxNoParams).getOrDefault(emptyMap()).toImmutableMap()
             updateState { copy(agentConfigs = currentAgentConfigs) }
 
             launchPrescriptionPipelineUseCase(
                 LaunchPipelineParams(
-                    imageByteArray = bytes,
+                    imageByteArray = processedBytes,
                     flow = flow,
                     tag = TAG ?: "ImagePreviewViewModel",
                     onStarted = onStarted

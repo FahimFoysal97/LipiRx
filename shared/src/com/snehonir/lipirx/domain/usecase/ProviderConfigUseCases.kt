@@ -106,8 +106,68 @@ class ManageOnDeviceStrategyUseCase(
 
     override suspend fun invoke(params: StrategyParams): Result<Unit> {
         return repository.safeDbCall(params.flow) {
-            if (params.strategy != null) {
-                repository.saveOnDeviceStrategy(params.strategy, params.flow)
+            val strategy = params.strategy
+            if (strategy != null) {
+                repository.saveOnDeviceStrategy(strategy, params.flow)
+
+                when (strategy) {
+                    OnDeviceStrategy.ON_DEVICE_ONLY, OnDeviceStrategy.ON_DEVICE_FIRST -> {
+                        RxAgentType.entries.forEach { agentType ->
+                            val currentConfig = repository.getAgentConfig(agentType)
+                            val fallbackProv = if (strategy == OnDeviceStrategy.ON_DEVICE_FIRST) {
+                                currentConfig.fallbackProvider ?: AiProvider.Gemini
+                            } else {
+                                currentConfig.fallbackProvider
+                            }
+                            repository.saveAgentConfig(
+                                agentType = agentType,
+                                provider = AiProvider.OnDevice,
+                                modelName = currentConfig.selectedModel,
+                                fallbackProvider = fallbackProv,
+                                fallbackModel = currentConfig.fallbackModel,
+                                flow = params.flow
+                            )
+                        }
+                    }
+                    OnDeviceStrategy.CLOUD_ONLY -> {
+                        RxAgentType.entries.forEach { agentType ->
+                            val currentConfig = repository.getAgentConfig(agentType)
+                            if (currentConfig.provider == AiProvider.OnDevice) {
+                                val targetProvider = if (agentType.defaultProvider != AiProvider.OnDevice) {
+                                    agentType.defaultProvider
+                                } else {
+                                    AiProvider.Gemini
+                                }
+                                repository.saveAgentConfig(
+                                    agentType = agentType,
+                                    provider = targetProvider,
+                                    modelName = currentConfig.selectedModel,
+                                    fallbackProvider = currentConfig.fallbackProvider,
+                                    fallbackModel = currentConfig.fallbackModel,
+                                    flow = params.flow
+                                )
+                            }
+                        }
+                    }
+                    OnDeviceStrategy.HYBRID_FALLBACK -> {
+                        RxAgentType.entries.forEach { agentType ->
+                            val currentConfig = repository.getAgentConfig(agentType)
+                            val targetPrimary = if (currentConfig.provider == AiProvider.OnDevice) {
+                                agentType.defaultProvider
+                            } else {
+                                currentConfig.provider
+                            }
+                            repository.saveAgentConfig(
+                                agentType = agentType,
+                                provider = targetPrimary,
+                                modelName = currentConfig.selectedModel,
+                                fallbackProvider = AiProvider.OnDevice,
+                                fallbackModel = currentConfig.fallbackModel,
+                                flow = params.flow
+                            )
+                        }
+                    }
+                }
             }
             if (params.slmDirectoryPath != null) {
                 repository.saveSlmModelDirectory(params.slmDirectoryPath, params.flow)

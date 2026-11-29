@@ -1,5 +1,6 @@
 package com.snehonir.lipirx.data.remote.service
 
+import com.snehonir.lipirx.data.local.OnDeviceOcrEngine
 import com.snehonir.lipirx.data.local.scanInstalledOnDeviceModels
 import com.snehonir.lipirx.data.remote.dto.GeminiTwoPassResponse
 import com.snehonir.lipirx.data.remote.dto.ModelInfoDto
@@ -19,6 +20,7 @@ import org.jetbrains.compose.resources.getString
 class OnDeviceAiService(
     private val jsonParser: Json = Json { ignoreUnknownKeys = true; isLenient = true },
     private val onDeviceEngine: OnDeviceLlmEngine = OnDeviceLlmEngine(),
+    private val onDeviceOcrEngine: OnDeviceOcrEngine = OnDeviceOcrEngine(),
     private val repository: PrescriptionRepository? = null
 ) : LipiRxAiService {
 
@@ -44,8 +46,21 @@ class OnDeviceAiService(
         flow: String,
         onProgress: (step: Int, statusText: String) -> Unit
     ): Result<List<MedicineItem>> {
-        Napier.d("[$flow -> OnDevice] Executing local On-Device SLM OCR processing (${imageByteArray.size} bytes)...", tag = TAG)
+        Napier.d("[$flow -> OnDevice] Executing local On-Device SLM / ML Kit OCR processing (${imageByteArray.size} bytes)...", tag = TAG)
         onProgress(1, getString(Res.string.on_device_executing))
+
+        // 1. Fast local ML Kit Text Recognition pre-pass
+        val mlKitResult = onDeviceOcrEngine.recognizeText(imageByteArray)
+        if (mlKitResult.isSuccess) {
+            val extractedText = mlKitResult.getOrThrow()
+            if (extractedText.isNotBlank()) {
+                val items = parseMedicineItemsFromText(extractedText).getOrNull()
+                if (!items.isNullOrEmpty()) {
+                    Napier.d("[$flow -> ML Kit OCR Success] Fast local ML Kit OCR extracted ${items.size} items.", tag = TAG)
+                    return Result.success(items)
+                }
+            }
+        }
 
         if (!onDeviceEngine.isModelInstalled()) {
             val errorMsg = formatAiErrorMessage(IllegalStateException(getString(Res.string.error_no_local_slm_model)), provider)
