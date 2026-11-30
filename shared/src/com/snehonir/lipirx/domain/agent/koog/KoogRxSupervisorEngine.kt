@@ -394,7 +394,7 @@ class KoogRxSupervisorEngine(
     ): PipelineEvent.WorkerFinished {
         val items = result.getOrNull().orEmpty()
         val flagged = if (agent == RxAgentType.SAFETY_AUDITOR) {
-            items.filter { it.needsReview }.map { it.medicineName }.filter { it.isNotBlank() }
+            items.asSequence().filter { it.needsReview }.map { it.medicineName }.filter { it.isNotBlank() }.toList()
         } else {
             emptyList()
         }

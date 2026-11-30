@@ -17,7 +17,6 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import com.snehonir.lipirx.data.remote.service.initOnDeviceEngineContext
 import org.koin.android.ext.android.inject
 import org.koin.android.ext.koin.androidContext
 
@@ -29,7 +28,6 @@ class LipiRxApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         Napier.base(DebugAntilog())
-        initOnDeviceEngineContext(this)
         initKoin {
             androidContext(this@LipiRxApplication)
         }

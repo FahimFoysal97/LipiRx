@@ -13,13 +13,13 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
 import androidx.core.net.toUri
 
-internal var androidContextRef: Context? = null
+import org.koin.core.context.GlobalContext
 
-fun initOnDeviceEngineContext(context: Context) {
-    androidContextRef = context.applicationContext
+fun getAndroidApplicationContext(): Context? {
+    return runCatching {
+        GlobalContext.get().get<Context>()
+    }.getOrNull()
 }
-
-fun getAndroidApplicationContext(): Context? = androidContextRef
 
 actual class OnDeviceLlmEngine actual constructor() {
     private val executor = Executors.newSingleThreadExecutor()
@@ -72,8 +72,8 @@ actual class OnDeviceLlmEngine actual constructor() {
         if (pathOrUri.isBlank()) return getInstalledModelPath() ?: ""
         if (File(pathOrUri).exists()) return pathOrUri
 
-        if (pathOrUri.startsWith("content://") && androidContextRef != null) {
-            val ctx = androidContextRef!!
+        val ctx = getAndroidApplicationContext()
+        if (pathOrUri.startsWith("content://") && ctx != null) {
             val uri = pathOrUri.toUri()
             val fileName = runCatching {
                 val doc = androidx.documentfile.provider.DocumentFile.fromSingleUri(ctx, uri)

@@ -20,11 +20,12 @@ actual fun scanInstalledOnDeviceModels(customDirectoryPath: String?): List<Model
     val ctx = getAndroidApplicationContext()
 
     val safUris = mutableListOf<android.net.Uri>()
+    val externalPath = android.os.Environment.getExternalStorageDirectory().absolutePath
     if (!customDirectoryPath.isNullOrBlank()) {
         if (customDirectoryPath.startsWith("content://")) {
             safUris.add(customDirectoryPath.toUri())
         } else {
-            val rel = customDirectoryPath.removePrefix("/storage/emulated/0/").removePrefix("/sdcard/").trim('/')
+            val rel = customDirectoryPath.removePrefix("/storage/emulated/0/").removePrefix(externalPath).removePrefix("/sdcard/").trim('/')
             if (rel.isNotBlank()) {
                 safUris.add(
                     android.provider.DocumentsContract.buildTreeDocumentUri(
@@ -48,7 +49,7 @@ actual fun scanInstalledOnDeviceModels(customDirectoryPath: String?): List<Model
             runCatching {
                 val docId = try {
                     android.provider.DocumentsContract.getTreeDocumentId(treeUri)
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     treeUri.lastPathSegment ?: ""
                 }
 

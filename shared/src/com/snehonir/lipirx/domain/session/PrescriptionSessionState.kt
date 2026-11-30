@@ -120,7 +120,7 @@ class PrescriptionSessionState {
      * Entry point for the engine's onEvent callback.
      *
      * Events are dropped when no analysis is running. [cancelActiveAnalysis] resets progress and sets
-     * isLoading = false, so a straggler event from the cancelled run can't repopulate the fresh state
+     * isLoading = false, so a straggler event from the canceled run can't repopulate the fresh state
      * (or leak into the next run). Finalizing / Suspended still arrive while isLoading is true,
      * because [setResults] only runs after the engine returns.
      */
@@ -164,7 +164,7 @@ class PrescriptionSessionState {
         agent: RxAgentType = RxAgentType.SUPERVISOR
     ) {
         _session.update {
-            val isUiLoading = if (it.selectedHistoryItem == null) isLoading else false
+            val isUiLoading = it.selectedHistoryItem == null && isLoading
             val next = it.copy(
                 isLoading = isUiLoading,
                 activeScanLoading = isLoading,
