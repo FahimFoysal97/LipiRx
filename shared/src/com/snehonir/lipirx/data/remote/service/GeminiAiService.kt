@@ -254,7 +254,7 @@ class GeminiAiService(
         val cleanedJson = cleanJsonResponse(rawContent)
         val start = cleanedJson.indexOf('{')
         val end = cleanedJson.lastIndexOf('}')
-        val jsonToDecode = if (start != -1 && end > start) {
+        val jsonToDecode = if (start != -1 && (end > start)) {
             cleanedJson.substring(start, end + 1)
         } else {
             cleanedJson

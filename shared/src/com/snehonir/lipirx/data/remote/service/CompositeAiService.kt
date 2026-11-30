@@ -137,7 +137,7 @@ class CompositeAiService(
 
                     val targetModelName = fallbackModel.ifBlank { selectedModel }
                     val fallingBackMsg = getString(Res.string.progress_falling_back, provider.displayName, AppConstants.MAX_CLOUD_RETRIES, targetFallbackProvider.displayName)
-                    Napier.w("[$flow -> Fallback Triggered] ${provider.displayName} Cloud AI failed (${errMsg}). Falling back to ${targetFallbackProvider.displayName} ($targetModelName)...", tag = TAG)
+                    Napier.w("[$flow -> Fallback Triggered] ${provider.displayName} Cloud AI failed ($errMsg). Falling back to ${targetFallbackProvider.displayName} ($targetModelName)...", tag = TAG)
                     onProgress(1, fallingBackMsg)
                     fallbackService.processPrescriptionImage(imageByteArray, targetModelName, targetFallbackApiKey, customUrl, mimeType, flow, onProgress)
                 }
