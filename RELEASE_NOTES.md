@@ -1,17 +1,18 @@
-# LipiRx v0.6.6 - On-Device ML Kit Pre-OCR, WebP Image Compression, LiteRT Hardware Acceleration & SAF Scoped Storage
+# LipiRx v0.6.7 - Interactive Pharmacist Review Flow, Live Execution Feedback & Engine Architecture Refactor
 
-LipiRx v0.6.6 delivers major performance, vision processing, and edge AI improvements. It introduces native On-Device ML Kit Text Recognition for instant local OCR pre-passes, automatic WebP image scaling to cut network payload sizes by 70%+, LiteRT NPU/GPU hardware acceleration fallbacks, persistent Storage Access Framework (SAF) model directory access, and dynamic per-agent strategy re-assignment.
+LipiRx v0.6.7 introduces a comprehensive interactive pharmacist review flow, a live agent execution ticker, resilient coroutine cancellation handling, and architectural refactorings across Koin dependency injection and engine session management.
 
 ### ✨ New
-- **On-Device ML Kit Pre-OCR (`OnDeviceOcrEngine`)**: Integrated Google ML Kit Text Recognition on Android to perform fast (~50ms) local handwriting extraction as a pre-pass before running local SLMs or cloud Vision APIs.
-- **Image Preprocessing & WebP Scaling (`PlatformUtils`)**: Added `compressAndScalePrescriptionImage` to automatically scale high-resolution camera photos to 1024px max-edge and compress bytes into lossy WebP format, reducing upload bandwidth by 70%+ and accelerating cloud Vision responses.
-- **LiteRT Hardware Acceleration Delegates (`OnDeviceLlmEngine`)**: Upgraded `OnDeviceLlmEngine` to dynamically attempt hardware backends in sequence (`NPU` $\rightarrow$ `GPU` $\rightarrow$ `CPU`), validating native engine conversation initialization to automatically fall back if an NPU driver is unsupported.
-- **Persistent SAF Scoped Storage Directory Access**: Enhanced `FolderPicker` and `PlatformUtils` to acquire persistable SAF URI permissions (`takePersistableUriPermission`), query system cursors via `ContentResolver` / `DocumentFile`, and copy SAF file descriptors so local `.litertlm` model files in custom folders (such as `/storage/emulated/0/Models`) are reliably detected and loaded.
-- **Dynamic Strategy Re-assignment (`ManageOnDeviceStrategyUseCase`)**: Updated strategy selection to automatically re-assign per-agent providers (e.g. switching all 4 agents to `On-Device SLM` when `ON_DEVICE_ONLY` is picked, or restoring cloud providers when `CLOUD_ONLY` is selected) and resolve actual installed `.litertlm` model paths.
+- **Interactive Pharmacist Review Workflow (`ReviewModel`)**: Added `ReviewState`, `CardReview`, and `UndoEntry` models to manage pharmacist sign-off state, item flag confirmations, duplicate generic detection, and step-by-step review undoing.
+- **Enhanced Medicine Card Action Box & Badges (`MedicineItemCard`)**: Integrated review action boxes (`UnclearBox`, `DuplicateBox`), review status badges, assignment animations for typing text, rolling dose digits, and bulk "Check all clear" action in `MedicineListView`.
+- **Dynamic Analysis Header & Live Ticker (`AnalysisHeader`)**: Enhanced `AnalysisHeader` with dynamic sign-off titles, `ResultPill` status indicators, and an animated live feed ticker (`LiveFeedLine`) displaying real-time agent activity and feedback.
+- **Bulk Action & Undo Notifications**: Implemented bulk sign-off capabilities and snackbar notifications with single-tap undo support for pharmacist review actions.
 
 ### 🚀 Improved
-- **Real-Time Settings UI Sync**: `SettingsViewModel` automatically reloads per-agent tool configurations and notifies Compose UI state immediately when switching AI execution strategies.
-- **Expanded Model File Extensions**: `scanInstalledOnDeviceModels` supports `.litertlm`, `.tflite`, `.bin`, `.gguf`, `.task`, `.model`, and `.onnx` formats across direct folders and sub-directories.
-- **Manifest Permissions**: Added `READ_EXTERNAL_STORAGE` and `MANAGE_EXTERNAL_STORAGE` declarations for Android external directory compatibility.
+- **Execution Token Tracking & Session Resilience (`PrescriptionSessionState`)**: Updated pipeline session state with token tracking and exception handling to safely process cancellations and pipeline failures.
+- **On-Device OCR Cancellation & Coroutine Exception Propagation (`OnDeviceOcrEngine`)**: Replaced `runCatching` with explicit `try-catch` blocks to properly rethrow `CancellationException` during coroutine cancellations and propagate text recognition errors.
+- **Koin Context Dependency Resolution**: Replaced manual `initOnDeviceEngineContext` calls with Koin `GlobalContext` resolution in `OnDeviceLlmEngine.android.kt` and streamlined application startup in `LipiRxApplication`.
+- **Safety Auditor Filtering Optimization**: Refactored flagged item filtering using lazy evaluation sequences in `KoogRxSupervisorEngine`.
+- **Code & String Resource Cleanups**: Consolidated localized string resources for review UI states, live execution feed messages, sign-off prompts, and cleaned up AI service string template formatting.
 
-**Full Changelog**: https://github.com/FahimFoysal97/LipiRx/compare/v0.6.5...v0.6.6
+**Full Changelog**: https://github.com/FahimFoysal97/LipiRx/compare/v0.6.6...v0.6.7

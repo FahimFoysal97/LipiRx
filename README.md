@@ -6,7 +6,7 @@
 [![iOS](https://img.shields.io/badge/iOS-000000?style=flat&logo=apple&logoColor=white)](https://developer.apple.com/ios/)
 [![Koog Multi-Agent](https://img.shields.io/badge/Koog_Multi--Agent-000000?style=flat&logo=jetbrains&logoColor=white)](https://github.com/JetBrains)
 [![MCP Protocol](https://img.shields.io/badge/MCP_Protocol-8A2BE2?style=flat&logo=json&logoColor=white)](https://modelcontextprotocol.io/)
-[![Release v0.6.6](https://img.shields.io/badge/Release_v0.6.6-0B7A6E?style=flat&logo=github&logoColor=white)](https://github.com/FahimFoysal97/LipiRx/releases)
+[![Release v0.6.7](https://img.shields.io/badge/Release_v0.6.7-0B7A6E?style=flat&logo=github&logoColor=white)](https://github.com/FahimFoysal97/LipiRx/releases)
 [![MIT License](https://img.shields.io/badge/License-MIT-482880?style=flat&logo=open-source-initiative&logoColor=white)](LICENSE)
 
 **LipiRx** is a modern Kotlin Multiplatform (KMP) and Compose Multiplatform mobile application designed for retail pharmacies in Bangladesh. It leverages a **Supervisor-Driven Multi-Agent AI System** built with **JetBrains Koog Architecture** to scan handwritten doctor prescriptions and automatically extract, normalize, enrich, and safety-audit medicine brand names, generic compositions, dosage schedules, and calculated quantities.
@@ -109,9 +109,11 @@ It features a **Multi-Provider AI Architecture** supporting **Google Gemini**, *
     - **Download Progress & SHA-256 Checksum**: Streams APK downloads with live MB counters, percentage progress, and optional SHA-256 checksum verification.
     - **Automatic Android Installer**: Integrates `FileProvider` (`${applicationId}.fileprovider`) and `REQUEST_INSTALL_PACKAGES` permission, smoothly launching the system package installer.
 
-12. **Safety, UX Controls, Compact View & Interactive Medicine Editing**:
+12. **Safety, UX Controls, Compact View & Interactive Pharmacist Review**:
+    - **Interactive Pharmacist Review Flow (`ReviewModel`)**: Complete interactive review workflow (`ReviewState`, `CardReview`, `UndoEntry`) supporting flag confirmations, duplicate generic detection, item sign-off, bulk "Check all clear" actions, and step-by-step undo notifications.
+    - **Live Execution Feedback Ticker (`LiveFeedLine`)**: Real-time ticker in `AnalysisHeader` displaying live agent activity, turn transitions, feedback prompts, dynamic sign-off headers, and `ResultPill` status badges.
     - **Compact vs. Detailed View Mode**: Filter pill (`Compact` / `Detailed`) on `MedicineListView` enabling users to collapse completed cards into one-line summaries with inline review notes for flagged items.
-    - **Custom Canvas Metadata Glyphs & Pill Badges**: Refactored `MedicineItemCard` featuring custom canvas-drawn metadata glyphs (`MetaGlyph`, `SlotGlyph`), status pill badges (`StatusCorner`, `StatusBadge`), and brand/strength title splitting.
+    - **Custom Canvas Metadata Glyphs & Pill Badges**: Refactored `MedicineItemCard` featuring custom canvas-drawn metadata glyphs (`MetaGlyph`, `SlotGlyph`), review action boxes (`UnclearBox`, `DuplicateBox`), status pill badges (`StatusCorner`, `StatusBadge`), assignment animations for typing text, rolling dose digits, and brand/strength title splitting.
     - **Interactive Medicine Item Editing**: Edit scanned brand names, generic compositions, strength values/units, dosage schedules, duration, quantities, instructions, and review flags via modal `EditMedicineDialog` with direct card action (`btn_edit`). Edits automatically persist to SQLite history and update POS copy summaries.
     - **API Key Visibility Toggle & Tap-Outside Focus Dismissal**: Mask/unmask API keys using inline eye toggle buttons (`EyeShowVectorIcon` / `EyeHideVectorIcon`), and tap anywhere outside input fields to clear keyboard focus.
     - **Compose LinkAnnotation Markdown Parser**: Migrated markdown link rendering across description views to Compose `LinkAnnotation` with refined link parsing logic.
