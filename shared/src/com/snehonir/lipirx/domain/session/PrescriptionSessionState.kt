@@ -8,6 +8,7 @@ import com.snehonir.lipirx.domain.model.MedicineItem
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -84,34 +85,60 @@ class PrescriptionSessionState {
 
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private var activeAnalysisJob: Job? = null
+    private var currentExecutionToken: Long = 0L
 
     fun startPipelineAnalysis(block: suspend () -> Unit) {
         cancelActiveAnalysis()
+        val token = ++currentExecutionToken
         _session.update {
             it.copy(
                 isLoading = true,
                 activeScanLoading = true,
                 errorMessage = null,
+                isSuspendedForApproval = false,
+                approvalReason = null,
                 medicines = persistentListOf(),
                 activeScanMedicines = persistentListOf()
             )
         }
         activeAnalysisJob = scope.launch {
-            block()
+            try {
+                if (token != currentExecutionToken) return@launch
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                if (e is CancellationException) throw e
+                if (token == currentExecutionToken) {
+                    // Without this the screen would stay on "analyzing" forever and the scope would crash.
+                    setResults(emptyList(), error = e.message?.takeIf { it.isNotBlank() } ?: "Analysis failed")
+                }
+            }
         }
     }
 
+    /**
+     * Stops the running analysis. If one was in flight, the half-filled cards are dropped too, so a
+     * stopped scan can never look like a finished one. Calling it with nothing running only resets
+     * progress, so finished results are never wiped.
+     */
     fun cancelActiveAnalysis() {
+        currentExecutionToken++
         activeAnalysisJob?.cancel()
         activeAnalysisJob = null
         _session.update {
+            val wasRunning = it.isLoading || it.activeScanLoading
             it.copy(
                 isLoading = false,
                 activeScanLoading = false,
                 loadingStep = 0,
                 loadingStatusText = "",
                 activeAgentProgressPercent = 0,
-                progress = PipelineProgress()
+                progress = PipelineProgress(),
+                medicines = if (wasRunning && it.selectedHistoryItem == null) persistentListOf() else it.medicines,
+                activeScanMedicines = if (wasRunning) persistentListOf() else it.activeScanMedicines,
+                isSuspendedForApproval = !wasRunning && it.isSuspendedForApproval,
+                approvalReason = if (wasRunning) null else it.approvalReason
             )
         }
     }

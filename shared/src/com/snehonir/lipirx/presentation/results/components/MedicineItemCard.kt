@@ -1,6 +1,8 @@
 package com.snehonir.lipirx.presentation.results.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -35,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +45,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -88,6 +93,15 @@ import com.snehonir.lipirx.resources.field_waiting
 import com.snehonir.lipirx.resources.label_after_meal
 import com.snehonir.lipirx.resources.label_before_meal
 import com.snehonir.lipirx.resources.label_checked
+import com.snehonir.lipirx.resources.label_change
+import com.snehonir.lipirx.resources.label_confirm_correct
+import com.snehonir.lipirx.resources.label_mark_checked
+import com.snehonir.lipirx.resources.label_not_checked
+import com.snehonir.lipirx.resources.label_see_source
+import com.snehonir.lipirx.resources.label_show_source
+import com.snehonir.lipirx.resources.label_to_check
+import com.snehonir.lipirx.resources.label_reviewed
+import com.snehonir.lipirx.resources.note_duplicate
 import com.snehonir.lipirx.resources.label_dosage_schedule
 import com.snehonir.lipirx.resources.label_needs_review
 import com.snehonir.lipirx.resources.label_needs_review_prefix
@@ -101,10 +115,13 @@ import com.snehonir.lipirx.resources.title_edit_medicine
 import com.snehonir.lipirx.ui.rememberReduceMotion
 import com.snehonir.lipirx.ui.theme.Lipi
 import com.snehonir.lipirx.ui.theme.icons.AgentIcon
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.ceil
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Where one group of fields is in the pipeline. */
 enum class FieldPhase { PENDING, RUNNING, READY }
@@ -138,8 +155,13 @@ data class MedicineCardProgress(
 
 /**
  * @param compact When true and the card is finished, it collapses to one line (name, dose pattern,
- * status). Tap to open it; tap the header to collapse again. A flagged card keeps its red border and
- * "Review" badge and shows the review note instead of the dose, so a problem can't hide.
+ * status). Tap to open it; tap the header to collapse again. A card that needs attention keeps its
+ * amber border and "To check" badge and shows its note under the dose, so a problem can't hide.
+ * @param review Review state while the pharmacist checks the scan. Null means read-only (history),
+ * and the card shows no review controls.
+ * @param animateAssign True while agents are still working: names and generics type in, the strength
+ * pops in and the dose digits roll before they settle, so each agent's result is visibly assigned.
+ * @param onShowSource Opens the prescription image so a value can be compared with the paper.
  */
 @Composable
 fun MedicineItemCard(
@@ -151,6 +173,12 @@ fun MedicineItemCard(
     compact: Boolean = false,
     onUpdateItem: (MedicineItem) -> Unit = {},
     reduceMotion: Boolean = rememberReduceMotion(),
+    review: CardReview? = null,
+    animateAssign: Boolean = false,
+    onConfirmFlag: () -> Unit = {},
+    onConfirmDuplicate: () -> Unit = {},
+    onMarkChecked: () -> Unit = {},
+    onShowSource: (() -> Unit)? = null,
 ) {
     var brandsOpen by rememberSaveable(index) { mutableStateOf(false) }
     var detailOpen by rememberSaveable(index) { mutableStateOf(false) }
@@ -189,8 +217,19 @@ fun MedicineItemCard(
     val flagged = safetyReady && item.needsReview
     val showCompact = compact && progress.isComplete && !detailOpen
 
+    // Review mode: amber means "someone still has to look at this", green means checked.
+    val rev = review.takeIf { progress.isComplete }
+    val attention = rev?.needsAttention ?: flagged
+    val warnColor = if (rev != null) Lipi.OnAmber else Lipi.Error
+    val animateIn = animateAssign && !reduceMotion
+    val strengthUnclear = rev?.flagOpen == true && item.strengthSource.equals("assumed", ignoreCase = true)
+
     val borderColor by animateColorAsState(
-        targetValue = if (flagged) Lipi.Error.copy(alpha = 0.55f) else Lipi.CardBorder,
+        targetValue = when {
+            attention -> warnColor.copy(alpha = 0.55f)
+            rev?.checked == true -> Lipi.Primary.copy(alpha = 0.5f)
+            else -> Lipi.CardBorder
+        },
         animationSpec = tween(300),
         label = "cardBorder",
     )
@@ -202,7 +241,7 @@ fun MedicineItemCard(
             .clip(cardShape),
         shape = cardShape,
         color = Lipi.Surface,
-        border = BorderStroke(if (flagged) 1.5.dp else 1.dp, borderColor),
+        border = BorderStroke(if (attention) 1.5.dp else 1.dp, borderColor),
     ) {
         Column(
             modifier = Modifier
@@ -228,11 +267,11 @@ fun MedicineItemCard(
                 ) {
                     NumberBadge(index)
                     Column(modifier = Modifier.weight(1f)) {
-                        TitleLine(title, strength, doseReady, fontSize = 15.sp)
+                        TitleLine(title, strength, doseReady, fontSize = 15.sp, strengthUnclear = strengthUnclear)
                         if (summary.isNotBlank()) {
                             Text(summary, fontSize = 12.sp, color = Lipi.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        if (flagged) {
+                        if (attention) {
                             Text(
                                 text = if (!reviewNote.isNullOrBlank()) {
                                     stringResource(Res.string.label_needs_review_prefix, reviewNote)
@@ -241,13 +280,13 @@ fun MedicineItemCard(
                                 },
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Lipi.Error,
+                                color = warnColor,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
-                    StatusCorner(progress, flagged, reduceMotion)
+                    StatusCorner(progress, rev, flagged, reduceMotion)
                     val expandLabel = stringResource(Res.string.cd_expand)
                     Chevron(
                         tint = Lipi.Muted,
@@ -273,22 +312,45 @@ fun MedicineItemCard(
                 ) {
                     NumberBadge(index)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        TitleLine(title, strength, doseReady, fontSize = 17.sp)
+                        TitleLine(title, strength, doseReady, fontSize = 17.sp, animate = animateIn, strengthUnclear = strengthUnclear)
                         Crossfade(targetState = genericReady, animationSpec = tween(250), label = "genericName") { ready ->
                             if (ready) {
                                 val line = listOf(item.genericName.trim(), company).filter { it.isNotBlank() }.joinToString(" · ")
                                 if (line.isNotBlank()) {
-                                    Text(line, fontSize = 12.5.sp, color = Lipi.Muted)
+                                    Text(rememberTypedText(line, animateIn), fontSize = 12.5.sp, color = Lipi.Muted)
                                 }
                             } else {
                                 SkeletonBar(width = 120.dp, height = 10.dp, alpha = rememberShimmerAlpha(true, reduceMotion))
                             }
                         }
                     }
-                    StatusCorner(progress, flagged, reduceMotion)
+                    StatusCorner(progress, rev, flagged, reduceMotion)
                 }
 
-                if (flagged) {
+                if (rev != null) {
+                    if (rev.flagOpen) {
+                        UnclearBox(
+                            text = if (!reviewNote.isNullOrBlank()) {
+                                stringResource(Res.string.label_needs_review_prefix, reviewNote)
+                            } else {
+                                stringResource(Res.string.label_needs_review)
+                            },
+                            onConfirm = onConfirmFlag,
+                            onChange = if (isEditable) ({ showEditDialog = true }) else null,
+                            onSource = onShowSource,
+                        )
+                    }
+                    if (rev.duplicateWith.isNotEmpty()) {
+                        DuplicateBox(
+                            text = stringResource(
+                                Res.string.note_duplicate,
+                                rev.duplicateWith.joinToString(", "),
+                                item.genericName.trim(),
+                            ),
+                            onReviewed = onConfirmDuplicate,
+                        )
+                    }
+                } else if (flagged) {
                     ReviewBanner(
                         text = if (!reviewNote.isNullOrBlank()) {
                             stringResource(Res.string.label_needs_review_prefix, reviewNote)
@@ -312,6 +374,7 @@ fun MedicineItemCard(
                             schedule = item.schedule,
                             meta = remember(item, mealLabel) { buildMeta(item, mealLabel) },
                             longNote = cleanInstructions.takeIf { it.isNotBlank() },
+                            roll = animateIn,
                         )
                     }
                 }
@@ -321,73 +384,92 @@ fun MedicineItemCard(
                 val showBrands = genericReady && alternatives.isNotEmpty()
                 if (showBrands || !genericReady || canEdit) {
                     Box(Modifier.fillMaxWidth().height(1.dp).background(Lipi.CardBorder))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (!genericReady) {
-                            PendingLine(
-                                agent = RxAgentType.GENERIC_SUBSTITUTE,
-                                phase = progress.generic,
-                                label = stringResource(Res.string.field_generic_pending),
-                                reduceMotion = reduceMotion,
-                            )
-                        } else if (showBrands) {
-                            val rotation by animateFloatAsState(if (brandsOpen) 180f else 0f, label = "chevron")
-                            Row(
-                                modifier = Modifier
-                                    .heightIn(min = 44.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable(role = Role.Button) { brandsOpen = !brandsOpen }
-                                    .padding(horizontal = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    stringResource(Res.string.label_similar_brands_count, alternatives.size),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Lipi.Muted,
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (!genericReady) {
+                                PendingLine(
+                                    agent = RxAgentType.GENERIC_SUBSTITUTE,
+                                    phase = progress.generic,
+                                    label = stringResource(Res.string.field_generic_pending),
+                                    reduceMotion = reduceMotion,
                                 )
-                                val toggleLabel = stringResource(if (brandsOpen) Res.string.cd_collapse else Res.string.cd_expand)
-                                Chevron(
-                                    tint = Lipi.Muted,
+                            } else if (showBrands) {
+                                val rotation by animateFloatAsState(if (brandsOpen) 180f else 0f, label = "chevron")
+                                Row(
                                     modifier = Modifier
-                                        .padding(start = 4.dp)
-                                        .size(16.dp)
-                                        .rotate(rotation)
-                                        .semantics { contentDescription = toggleLabel },
-                                )
+                                        .heightIn(min = 44.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable(role = Role.Button) { brandsOpen = !brandsOpen }
+                                        .padding(horizontal = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        stringResource(Res.string.label_similar_brands_count, alternatives.size),
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Lipi.Muted,
+                                    )
+                                    val toggleLabel = stringResource(if (brandsOpen) Res.string.cd_collapse else Res.string.cd_expand)
+                                    Chevron(
+                                        tint = Lipi.Muted,
+                                        modifier = Modifier
+                                            .padding(start = 4.dp)
+                                            .size(16.dp)
+                                            .rotate(rotation)
+                                            .semantics { contentDescription = toggleLabel },
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.weight(1f))
+                            if (canEdit) {
+                                Row(
+                                    modifier = Modifier
+                                        .heightIn(min = 44.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable(role = Role.Button) { showEditDialog = true }
+                                        .padding(horizontal = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Default.Edit,
+                                        contentDescription = stringResource(Res.string.title_edit_medicine),
+                                        modifier = Modifier.size(16.dp),
+                                        tint = Lipi.Primary,
+                                    )
+                                    Text(
+                                        stringResource(Res.string.btn_edit),
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Lipi.Primary,
+                                    )
+                                }
                             }
                         }
-                        Spacer(Modifier.weight(1f))
-                        if (canEdit) {
-                            Row(
-                                modifier = Modifier
-                                    .heightIn(min = 44.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable(role = Role.Button) { showEditDialog = true }
-                                    .padding(horizontal = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        AnimatedVisibility(
+                            visible = brandsOpen && showBrands,
+                            enter = fadeIn(tween(200)) + expandVertically(tween(200)),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(top = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Icon(
-                                    Icons.Default.Edit,
-                                    contentDescription = stringResource(Res.string.title_edit_medicine),
-                                    modifier = Modifier.size(16.dp),
-                                    tint = Lipi.Primary,
-                                )
-                                Text(
-                                    stringResource(Res.string.btn_edit),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Lipi.Primary,
-                                )
+                                alternatives.forEach { AlternativeChip(it) }
                             }
                         }
                     }
-                    AnimatedVisibility(
-                        visible = brandsOpen && showBrands,
-                        enter = fadeIn(tween(200)) + expandVertically(tween(200)),
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            alternatives.forEach { AlternativeChip(it) }
+                }
+
+                // ---- Review actions: look at the paper, mark checked ----
+                val canMark = rev != null && !rev.checked && !rev.needsAttention
+                if (rev != null && (onShowSource != null || canMark)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (onShowSource != null) {
+                            ActionLink(Icons.Default.Search, stringResource(Res.string.label_show_source), Lipi.Muted, false, onShowSource)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        if (canMark) {
+                            ActionLink(Icons.Default.Check, stringResource(Res.string.label_mark_checked), Lipi.Primary, true, onMarkChecked)
                         }
                     }
                 }
@@ -438,6 +520,8 @@ private fun TitleLine(
     strength: String,
     doseReady: Boolean,
     fontSize: androidx.compose.ui.unit.TextUnit,
+    animate: Boolean = false,
+    strengthUnclear: Boolean = false,
 ) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -445,20 +529,24 @@ private fun TitleLine(
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = title,
+            text = rememberTypedText(title, animate),
             fontSize = fontSize,
             lineHeight = fontSize * 1.25f,
             fontWeight = FontWeight.ExtraBold,
             color = Lipi.Ink,
         )
         when {
-            strength.isNotBlank() -> Surface(shape = RoundedCornerShape(50), color = Lipi.ImageWell) {
+            strength.isNotBlank() -> Surface(
+                modifier = Modifier.popIn(animate),
+                shape = RoundedCornerShape(50),
+                color = if (strengthUnclear) Lipi.AmberContainer else Lipi.ImageWell,
+            ) {
                 Text(
-                    strength,
+                    text = if (strengthUnclear) "$strength ?" else strength,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Lipi.Ink,
+                    color = if (strengthUnclear) Lipi.OnAmber else Lipi.Ink,
                 )
             }
             !doseReady -> SkeletonBar(width = 44.dp, height = 16.dp, alpha = 0.6f)
@@ -471,7 +559,12 @@ private fun TitleLine(
  * done). When finished: one badge, Checked or Needs review.
  */
 @Composable
-private fun StatusCorner(progress: MedicineCardProgress, flagged: Boolean, reduceMotion: Boolean) {
+private fun StatusCorner(
+    progress: MedicineCardProgress,
+    review: CardReview?,
+    flagged: Boolean,
+    reduceMotion: Boolean,
+) {
     Box(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         when {
             !progress.isComplete -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -484,6 +577,29 @@ private fun StatusCorner(progress: MedicineCardProgress, flagged: Boolean, reduc
                 AgentIcon(RxAgentType.ENTITY_PARSER, status(progress.dose, progress.rereadingDose), size = 22.dp, showDoneBadge = false, reduceMotion = reduceMotion)
                 AgentIcon(RxAgentType.GENERIC_SUBSTITUTE, status(progress.generic), size = 22.dp, showDoneBadge = false, reduceMotion = reduceMotion)
                 AgentIcon(RxAgentType.SAFETY_AUDITOR, status(progress.safety), size = 22.dp, showDoneBadge = false, reduceMotion = reduceMotion)
+            }
+
+            review != null -> when {
+                review.needsAttention -> StatusBadge(
+                    text = stringResource(Res.string.label_to_check),
+                    icon = Icons.Default.Warning,
+                    container = Lipi.AmberContainer,
+                    content = Lipi.OnAmber,
+                )
+
+                review.checked -> StatusBadge(
+                    text = stringResource(Res.string.label_checked),
+                    icon = Icons.Default.Check,
+                    container = Lipi.PrimaryContainer,
+                    content = Lipi.OnPrimaryContainer,
+                )
+
+                else -> StatusBadge(
+                    text = stringResource(Res.string.label_not_checked),
+                    icon = null,
+                    container = Lipi.ImageWell,
+                    content = Lipi.Muted,
+                )
             }
 
             flagged -> StatusBadge(
@@ -506,7 +622,7 @@ private fun StatusCorner(progress: MedicineCardProgress, flagged: Boolean, reduc
 @Composable
 private fun StatusBadge(
     text: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: androidx.compose.ui.graphics.vector.ImageVector?,
     container: Color,
     content: Color,
 ) {
@@ -517,7 +633,7 @@ private fun StatusBadge(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(12.dp), tint = content)
+        if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.size(12.dp), tint = content)
         Text(text, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = content, maxLines = 1)
     }
 }
@@ -532,6 +648,7 @@ private fun DosePanel(
     schedule: String,
     meta: List<MetaItem>,
     longNote: String?,
+    roll: Boolean = false,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Surface(
@@ -549,8 +666,14 @@ private fun DosePanel(
                             SlotKind.MORNING to stringResource(Res.string.slot_morning),
                             SlotKind.NOON to stringResource(Res.string.slot_noon),
                             SlotKind.NIGHT to stringResource(Res.string.slot_night),
-                        ).zip(doseSlots).forEach { (slot, value) ->
-                            DoseSlot(slot.first, slot.second, value, Modifier.weight(1f))
+                        ).zip(doseSlots).forEachIndexed { i, (slot, value) ->
+                            DoseSlot(
+                                kind = slot.first,
+                                label = slot.second,
+                                value = value,
+                                modifier = Modifier.weight(1f),
+                                rollDelayMs = if (roll) i * 160 else null,
+                            )
                         }
                     }
                 } else if (schedule.isNotBlank()) {
@@ -629,8 +752,32 @@ private fun MetaGlyph(kind: MetaKind, tint: Color, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun DoseSlot(kind: SlotKind, label: String, value: String, modifier: Modifier = Modifier) {
-    val active = value.trim() != "0" && value.isNotBlank()
+private fun DoseSlot(
+    kind: SlotKind,
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    rollDelayMs: Int? = null,
+) {
+    // While rolling, the digit cycles and the slot stays gray; it turns on when the real value lands.
+    var shown by remember(value, rollDelayMs) { mutableStateOf(if (rollDelayMs != null) "-" else value) }
+    var settled by remember(value, rollDelayMs) { mutableStateOf(rollDelayMs == null) }
+    LaunchedEffect(value, rollDelayMs) {
+        if (rollDelayMs == null) {
+            shown = value
+            settled = true
+            return@LaunchedEffect
+        }
+        settled = false
+        delay(rollDelayMs.toLong().milliseconds)
+        repeat(6) { step ->
+            shown = RollDigits[(step * 2 + kind.ordinal) % RollDigits.size]
+            delay(70.milliseconds)
+        }
+        shown = value
+        settled = true
+    }
+    val active = settled && value.trim() != "0" && value.isNotBlank()
     val textColor = if (active) MaterialTheme.colorScheme.onPrimary else Lipi.Muted
     val spokenDescription = stringResource(Res.string.cd_dose_slot, label, value)
     Column(
@@ -644,9 +791,11 @@ private fun DoseSlot(kind: SlotKind, label: String, value: String, modifier: Mod
             SlotGlyph(kind, textColor.copy(alpha = 0.9f), Modifier.size(12.dp))
             Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = textColor.copy(alpha = 0.9f))
         }
-        Text(value, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = textColor)
+        Text(shown, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = textColor)
     }
 }
+
+private val RollDigits = listOf("0", "1", "2", "1", "0", "2")
 
 /** Tiny drawn glyphs so no icon library is needed: rising sun, full sun, crescent moon. */
 @Composable
@@ -790,6 +939,140 @@ private fun ReviewBanner(text: String) {
             fontWeight = FontWeight.Bold,
             color = Lipi.Error,
         )
+    }
+}
+
+/** Amber box for a value the safety agent could not trust: confirm it, change it, or look at the paper. */
+@Composable
+private fun UnclearBox(
+    text: String,
+    onConfirm: () -> Unit,
+    onChange: (() -> Unit)?,
+    onSource: (() -> Unit)?,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Lipi.AmberContainer, RoundedCornerShape(12.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Default.Warning, contentDescription = null, modifier = Modifier.size(18.dp), tint = Lipi.OnAmber)
+            Text(
+                text = text,
+                fontSize = 12.5.sp,
+                lineHeight = 17.sp,
+                fontWeight = FontWeight.Bold,
+                color = Lipi.OnAmber,
+            )
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            ActionChip(Icons.Default.Check, stringResource(Res.string.label_confirm_correct), onConfirm)
+            if (onChange != null) ActionChip(Icons.Default.Edit, stringResource(Res.string.label_change), onChange)
+            if (onSource != null) ActionChip(Icons.Default.Search, stringResource(Res.string.label_see_source), onSource)
+        }
+    }
+}
+
+/** Neutral hint when two medicines share an ingredient. Needs one tap to say it was looked at. */
+@Composable
+private fun DuplicateBox(text: String, onReviewed: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Lipi.ImageWell, RoundedCornerShape(12.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(18.dp), tint = Lipi.Ink)
+            Text(
+                text = text,
+                fontSize = 12.5.sp,
+                lineHeight = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Lipi.Ink,
+            )
+        }
+        ActionChip(Icons.Default.Check, stringResource(Res.string.label_reviewed), onReviewed)
+    }
+}
+
+@Composable
+private fun ActionChip(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 40.dp),
+        shape = RoundedCornerShape(10.dp),
+        color = Lipi.Surface,
+        border = BorderStroke(1.dp, Lipi.Outline),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(14.dp), tint = Lipi.Ink)
+            Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Lipi.Ink)
+        }
+    }
+}
+
+/** Plain text action in the card's last row. */
+@Composable
+private fun ActionLink(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    tint: Color,
+    bold: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = tint)
+        Text(text, fontSize = 13.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.SemiBold, color = tint)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Assignment animations. All of them are skipped when `animate` is false (history, reduced motion).
+// ---------------------------------------------------------------------------------------------
+
+/** Types [text] out letter by letter the first time it appears. Never blank, so the line keeps its height. */
+@Composable
+private fun rememberTypedText(text: String, animate: Boolean): String {
+    val progress = remember(text) { Animatable(if (animate) 0f else 1f) }
+    LaunchedEffect(text, animate) {
+        if (animate && progress.value < 1f) {
+            progress.animateTo(1f, tween((text.length * 38).coerceIn(250, 800), easing = LinearEasing))
+        }
+    }
+    val shown = text.take(ceil(progress.value * text.length).toInt())
+    return shown.ifEmpty { "\u200B" }
+}
+
+/** Scales and fades a value in with a small bounce, so it reads as "just set". */
+@Composable
+private fun Modifier.popIn(animate: Boolean): Modifier {
+    val scale = remember { Animatable(if (animate) 0.6f else 1f) }
+    LaunchedEffect(Unit) {
+        if (animate) scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 500f))
+    }
+    return graphicsLayer {
+        scaleX = scale.value
+        scaleY = scale.value
+        alpha = ((scale.value - 0.6f) / 0.4f).coerceIn(0f, 1f)
     }
 }
 

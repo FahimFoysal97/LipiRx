@@ -325,6 +325,45 @@
     <string name="strip_generics">Generics</string>
     <string name="strip_safety">Safety</string>
 
+    <!-- Card: review state and actions -->
+    <string name="label_to_check">To check</string>
+    <string name="label_not_checked">Not checked</string>
+    <string name="label_mark_checked">Mark checked</string>
+    <string name="label_confirm_correct">It is correct</string>
+    <string name="label_change">Change</string>
+    <string name="label_see_source">See source</string>
+    <string name="label_show_source">Show on prescription</string>
+    <string name="label_reviewed">I reviewed this</string>
+    <string name="note_duplicate">Same ingredient as %1$s (%2$s). Check the combined daily amount.</string>
+
+    <!-- Header: title, result pill and the live line under the supervisor -->
+    <string name="title_check_one">Check 1 medicine</string>
+    <string name="title_check_many">Check %1$d medicines</string>
+    <string name="title_ready_to_sign">Ready to sign off</string>
+    <string name="title_signed_off">Signed off</string>
+    <string name="label_clear">Clear</string>
+    <string name="ticker_started">%1$s started</string>
+    <string name="ticker_rerun">%1$s is checking again</string>
+    <string name="ticker_finished">%1$s finished · %2$d found</string>
+    <string name="ticker_flagged">%1$s flagged %2$d</string>
+    <string name="ticker_failed">%1$s could not finish</string>
+    <string name="ticker_finalizing">Putting the results together</string>
+    <string name="ticker_waiting">Waiting for the pharmacist</string>
+
+    <!-- List: filter, check all, sign-off bar, undo -->
+    <string name="filter_to_check_count">To check %1$d</string>
+    <string name="btn_check_all_clear">Check all clear (%1$d)</string>
+    <string name="label_n_to_check_before_sign_off">%1$d to check before sign off</string>
+    <string name="label_all_checked">All %1$d checked</string>
+    <string name="error_n_still_to_check">%1$d still need your check.</string>
+    <string name="btn_sign_off_finish">Sign off and finish</string>
+    <string name="btn_undo">Undo</string>
+    <string name="undo_checked_one">%1$s marked checked</string>
+    <string name="undo_checked_many">%1$s medicines marked checked</string>
+    <string name="undo_confirmed">Confirmed %1$s</string>
+    <string name="undo_reviewed">Reviewed %1$s</string>
+    <string name="undo_updated">Updated %1$s</string>
+
     <!-- History Screen -->
     <string name="history_title">Prescription History</string>
     <string name="history_empty_title">No Scan History Found</string>

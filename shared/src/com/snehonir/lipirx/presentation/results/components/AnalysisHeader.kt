@@ -19,6 +19,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -52,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.snehonir.lipirx.domain.agent.AgentStatus
+import com.snehonir.lipirx.domain.agent.FeedEntry
 import com.snehonir.lipirx.domain.agent.PipelinePhase
 import com.snehonir.lipirx.domain.agent.PipelineProgress
 import com.snehonir.lipirx.domain.agent.RxAgentType
@@ -76,8 +85,18 @@ import com.snehonir.lipirx.resources.label_checks_count
 import com.snehonir.lipirx.resources.label_running_together
 import com.snehonir.lipirx.resources.tap_to_zoom
 import com.snehonir.lipirx.resources.title_analyzing
-import com.snehonir.lipirx.resources.title_complete
-import com.snehonir.lipirx.resources.title_review_needed
+import com.snehonir.lipirx.resources.title_check_many
+import com.snehonir.lipirx.resources.title_check_one
+import com.snehonir.lipirx.resources.title_ready_to_sign
+import com.snehonir.lipirx.resources.title_signed_off
+import com.snehonir.lipirx.resources.label_clear
+import com.snehonir.lipirx.resources.ticker_failed
+import com.snehonir.lipirx.resources.ticker_finalizing
+import com.snehonir.lipirx.resources.ticker_finished
+import com.snehonir.lipirx.resources.ticker_flagged
+import com.snehonir.lipirx.resources.ticker_rerun
+import com.snehonir.lipirx.resources.ticker_started
+import com.snehonir.lipirx.resources.ticker_waiting
 import com.snehonir.lipirx.ui.theme.Lipi
 import com.snehonir.lipirx.ui.theme.icons.AgentIcon
 import com.snehonir.lipirx.ui.theme.icons.SupervisorAgentVectorIcon
@@ -91,6 +110,10 @@ private val StripIcon = 34.dp
  * Collapsed: thumbnail, status, percent, one bar and the 4-agent strip. Tap the header row to open
  * the supervisor card, the step list and the details log. After the run finishes the thumbnail
  * opens the zoom preview ([onZoom]); while it is running the thumbnail is not tappable.
+ *
+ * Once the run is over the title and counts come from the real list, not from the pipeline
+ * snapshot: [medicineCount] medicines, [openCount] of them still to check, [signedOff] when the
+ * pharmacist has finished. Edits and sign-off therefore update the header at once.
  */
 @Composable
 fun AnalysisHeader(
@@ -101,6 +124,9 @@ fun AnalysisHeader(
     onZoom: () -> Unit,
     modifier: Modifier = Modifier,
     reduceMotion: Boolean = false,
+    medicineCount: Int = progress.medicines.size,
+    openCount: Int = progress.flaggedMedicineNames.size,
+    signedOff: Boolean = false,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val fraction by animateFloatAsState(
@@ -108,16 +134,18 @@ fun AnalysisHeader(
         animationSpec = tween(400),
         label = "overall",
     )
-    val title = stringResource(
-        when {
-            isRunning -> Res.string.title_analyzing
-            isSuspended || progress.flaggedMedicineNames.isNotEmpty() -> Res.string.title_review_needed
-            else -> Res.string.title_complete
-        }
-    )
+    val title = when {
+        isRunning -> stringResource(Res.string.title_analyzing)
+        signedOff -> stringResource(Res.string.title_signed_off)
+        openCount == 1 -> stringResource(Res.string.title_check_one)
+        openCount > 1 -> stringResource(Res.string.title_check_many, openCount)
+        else -> stringResource(Res.string.title_ready_to_sign)
+    }
+    // Nothing ran in this session (a rescan was canceled, or the list came from elsewhere).
+    val hasRun = isRunning || progress.turn > 0
     val total = PipelineProgress.WORKERS.size
     val done = if (isRunning) progress.completedChecks else total
-    val canZoom = (!isRunning) && (imageByteArray != null)
+    val canZoom = !isRunning && imageByteArray != null
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -129,7 +157,6 @@ fun AnalysisHeader(
             modifier = Modifier
                 .animateContentSize()
                 .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -183,13 +210,14 @@ fun AnalysisHeader(
                             text = if (isRunning) {
                                 stringResource(Res.string.label_checks_count, done, total)
                             } else {
-                                val meds = progress.medicines.size
                                 val generics = progress.worker(RxAgentType.GENERIC_SUBSTITUTE).substituteCount
-                                val flagged = progress.flaggedMedicineNames.size
                                 when {
-                                    flagged > 0 -> stringResource(Res.string.summary_flagged, meds, generics, flagged)
-                                    isSuspended -> stringResource(Res.string.summary_counts, meds, generics)
-                                    else -> stringResource(Res.string.summary_ok, meds, generics)
+                                    openCount > 0 -> stringResource(Res.string.summary_flagged,
+                                        medicineCount, generics, openCount)
+                                    isSuspended -> stringResource(Res.string.summary_counts,
+                                        medicineCount, generics)
+                                    else -> stringResource(Res.string.summary_ok,
+                                        medicineCount, generics)
                                 }
                             },
                             fontSize = 12.sp,
@@ -203,6 +231,8 @@ fun AnalysisHeader(
                             fontWeight = FontWeight.ExtraBold,
                             color = Lipi.Primary,
                         )
+                    } else {
+                        ResultPill(openCount)
                     }
                     val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "chev")
                     Icon(
@@ -220,6 +250,7 @@ fun AnalysisHeader(
                 LinearProgressIndicator(
                     progress = { fraction },
                     modifier = Modifier
+                        .padding(top = 12.dp)
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(RoundedCornerShape(50)),
@@ -230,11 +261,16 @@ fun AnalysisHeader(
             }
 
             // Always visible, also after the run: who decided what, and which agents did the work.
-            SupervisorLine(progress)
-            PipelineStrip(progress = progress, reduceMotion = reduceMotion)
+            if (hasRun) {
+                Box(Modifier.padding(top = 12.dp)) { SupervisorLine(progress, showFeed = isRunning, reduceMotion = reduceMotion) }
+                Box(Modifier.padding(top = 12.dp)) { PipelineStrip(progress = progress, reduceMotion = reduceMotion) }
+            }
 
-            AnimatedVisibility(visible = expanded) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AnimatedVisibility(visible = expanded && hasRun) {
+                Column(
+                    modifier = Modifier.padding(top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     SupervisorCard(progress, reduceMotion = reduceMotion)
                     StepperCard(progress, reduceMotion = reduceMotion)
                     DetailsDrawer(progress.feed.takeLast(8))
@@ -246,7 +282,7 @@ fun AnalysisHeader(
 
 /** One-line supervisor status: who it is, which turn, and what it decided. */
 @Composable
-private fun SupervisorLine(progress: PipelineProgress) {
+private fun SupervisorLine(progress: PipelineProgress, showFeed: Boolean, reduceMotion: Boolean) {
     val runningNames = progress.running.map { stringResource(rowLabelRes(it)) }
     val phaseText = when (progress.phase) {
         PipelinePhase.PLANNING -> stringResource(Res.string.phase_planning)
@@ -304,14 +340,107 @@ private fun SupervisorLine(progress: PipelineProgress) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (showFeed) {
+                LiveFeedLine(progress.feed.lastOrNull(), reduceMotion)
+            }
         }
+    }
+}
+
+/**
+ * The newest thing an agent did, so the user sees results land one at a time. It slides up whenever
+ * a new entry arrives. It only says what the pipeline really reported (started, finished, flagged).
+ */
+@Composable
+private fun LiveFeedLine(entry: FeedEntry?, reduceMotion: Boolean) {
+    if (entry == null || entry is FeedEntry.Preparing) return
+    AnimatedContent(
+        targetState = entry,
+        transitionSpec = {
+            if (reduceMotion) fadeIn(tween(150)) togetherWith fadeOut(tween(150))
+            else (slideInVertically(tween(250)) { it / 2 } + fadeIn(tween(250))) togetherWith
+                    (slideOutVertically(tween(200)) { -it / 2 } + fadeOut(tween(150)))
+        },
+        label = "liveFeed",
+    ) { e ->
+        val agent: RxAgentType? = when (e) {
+            is FeedEntry.Started -> e.agent
+            is FeedEntry.Finished -> e.agent
+            else -> null
+        }
+        val text = when (e) {
+            is FeedEntry.Started -> stringResource(
+                if (e.rerun) Res.string.ticker_rerun else Res.string.ticker_started,
+                stringResource(rowLabelRes(e.agent)),
+            )
+
+            is FeedEntry.Finished -> when {
+                !e.success -> stringResource(Res.string.ticker_failed, stringResource(rowLabelRes(e.agent)))
+                e.flaggedNames.isNotEmpty() -> stringResource(
+                    Res.string.ticker_flagged,
+                    stringResource(rowLabelRes(e.agent)),
+                    e.flaggedNames.size,
+                )
+
+                else -> stringResource(Res.string.ticker_finished, stringResource(rowLabelRes(e.agent)), e.itemCount)
+            }
+
+            FeedEntry.Finalizing -> stringResource(Res.string.ticker_finalizing)
+            FeedEntry.WaitingForPharmacist -> stringResource(Res.string.ticker_waiting)
+            FeedEntry.Preparing -> ""
+        }
+        Row(
+            modifier = Modifier.padding(top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (agent != null) {
+                AgentIcon(
+                    agent = agent,
+                    status = if (e is FeedEntry.Started) AgentStatus.RUNNING else AgentStatus.DONE,
+                    size = 14.dp,
+                    showDoneBadge = false,
+                    reduceMotion = reduceMotion,
+                )
+            }
+            Text(text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = Lipi.Primary)
+        }
+    }
+}
+
+/** Right side of the header once the run is over: how many medicines still need a look, or "Clear". */
+@Composable
+private fun ResultPill(openCount: Int) {
+    val open = openCount > 0
+    Row(
+        modifier = Modifier
+            .background(
+                if (open) Lipi.AmberContainer else Lipi.PrimaryContainer,
+                RoundedCornerShape(50),
+            )
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            imageVector = if (open) Icons.Default.Warning else Icons.Default.Check,
+            contentDescription = null,
+            modifier = Modifier.size(12.dp),
+            tint = if (open) Lipi.OnAmber else Lipi.OnPrimaryContainer,
+        )
+        Text(
+            text = if (open) "$openCount" else stringResource(Res.string.label_clear),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (open) Lipi.OnAmber else Lipi.OnPrimaryContainer,
+        )
     }
 }
 
 /**
  * Read -> Match -> [Generics | Safety]. The two parallel agents sit in one dashed bracket and the
  * Match agent connects into the bracket, so the fork is visible. The bracket's dashes only show
- * while both run together; afterwards it stays as a faint solid outline so the link remains.
+ * while both run together; afterward it stays as a faint solid outline so the link remains.
  */
 @Composable
 private fun PipelineStrip(progress: PipelineProgress, reduceMotion: Boolean) {
