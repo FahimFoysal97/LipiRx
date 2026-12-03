@@ -13,7 +13,12 @@ import com.snehonir.lipirx.domain.agent.SelfHealingAgentExecutor
 import com.snehonir.lipirx.domain.agent.SupervisorState
 import com.snehonir.lipirx.domain.agent.TranscriptionInput
 import com.snehonir.lipirx.domain.agent.koog.dto.ToolExecutionParams
+import com.snehonir.lipirx.domain.agent.AgentFsmState
+import com.snehonir.lipirx.domain.agent.PermissionGate
 import com.snehonir.lipirx.domain.agent.PipelineEvent
+import com.snehonir.lipirx.domain.agent.PolicyDecision
+import com.snehonir.lipirx.domain.agent.TaskForkMailbox
+import com.snehonir.lipirx.domain.agent.TaskForkMerger
 import com.snehonir.lipirx.domain.model.AiProvider
 import com.snehonir.lipirx.domain.model.ClinicalApprovalReasons
 import com.snehonir.lipirx.domain.model.MedicineItem
@@ -96,26 +101,110 @@ class KoogRxSupervisorEngine(
             }
 
             if (decision.isFinished || (decision.nextAgent == null && decision.parallelAgents.isEmpty())) {
-                Napier.d("[$TAG -> Complete] Supervisor finished execution at turn ${state.turnCount}", tag = TAG)
-                repository.saveAgentTrace(
-                    turnNumber = state.turnCount + 1,
-                    agentType = RxAgentType.SUPERVISOR.id,
-                    provider = supervisorRuntime.provider.id,
-                    modelName = supervisorRuntime.model,
-                    reasoning = decision.reasoning,
-                    feedbackPrompt = "",
-                    itemCount = state.items.size,
-                    executionTimeMs = supervisorTimeMs,
-                    isSuccess = true,
-                    errorMessage = "",
-                    flow = "KoogEngine -> SupervisorFinishTrace"
-                )
-                break
+                when (val finishPolicy = PermissionGate.evaluateFinishCondition(state.items)) {
+                    is PolicyDecision.RequirePharmacistApproval -> {
+                        Napier.w("[$TAG -> Policy Gate] Finish condition requires pharmacist approval: ${finishPolicy.reason}", tag = TAG)
+                        onEvent(PipelineEvent.Suspended(finishPolicy.reason))
+                        repository.saveAgentTrace(
+                            turnNumber = state.turnCount + 1,
+                            agentType = RxAgentType.SUPERVISOR.id,
+                            provider = supervisorRuntime.provider.id,
+                            modelName = supervisorRuntime.model,
+                            reasoning = decision.reasoning,
+                            feedbackPrompt = finishPolicy.reason,
+                            itemCount = state.items.size,
+                            executionTimeMs = supervisorTimeMs,
+                            isSuccess = true,
+                            errorMessage = "",
+                            flow = "KoogEngine -> SupervisorPolicyGateTrace"
+                        )
+                        state = state.copy(
+                            isSuspendedForApproval = true,
+                            approvalReason = finishPolicy.reason
+                        )
+                        break
+                    }
+                    is PolicyDecision.Deny -> {
+                        Napier.w("[$TAG -> Policy Gate] Finish condition denied: ${finishPolicy.violationMessage}", tag = TAG)
+                        onEvent(PipelineEvent.Suspended(finishPolicy.violationMessage))
+                        repository.saveAgentTrace(
+                            turnNumber = state.turnCount + 1,
+                            agentType = RxAgentType.SUPERVISOR.id,
+                            provider = supervisorRuntime.provider.id,
+                            modelName = supervisorRuntime.model,
+                            reasoning = decision.reasoning,
+                            feedbackPrompt = finishPolicy.violationMessage,
+                            itemCount = state.items.size,
+                            executionTimeMs = supervisorTimeMs,
+                            isSuccess = false,
+                            errorMessage = finishPolicy.violationMessage,
+                            flow = "KoogEngine -> SupervisorPolicyGateDenyTrace"
+                        )
+                        return Result.failure(IllegalStateException(finishPolicy.violationMessage))
+                    }
+                    is PolicyDecision.Allow -> {
+                        Napier.d("[$TAG -> Complete] Supervisor finished execution at turn ${state.turnCount}", tag = TAG)
+                        repository.saveAgentTrace(
+                            turnNumber = state.turnCount + 1,
+                            agentType = RxAgentType.SUPERVISOR.id,
+                            provider = supervisorRuntime.provider.id,
+                            modelName = supervisorRuntime.model,
+                            reasoning = decision.reasoning,
+                            feedbackPrompt = "",
+                            itemCount = state.items.size,
+                            executionTimeMs = supervisorTimeMs,
+                            isSuccess = true,
+                            errorMessage = "",
+                            flow = "KoogEngine -> SupervisorFinishTrace"
+                        )
+                        break
+                    }
+                }
             }
 
             // Explicit multi-agent parallel execution (e.g. Generic Substitute Search + Safety Audit)
             if (decision.parallelAgents.size > 1) {
                 val parallelWorkers = decision.parallelAgents
+
+                // Evaluate PermissionGate for all parallel workers prior to execution
+                val blockedWorkerPolicy = parallelWorkers.firstNotNullOfOrNull { workerAgent ->
+                    val workerAttempts = state.history.count { it.agentType == workerAgent }
+                    val policy = PermissionGate.evaluateToolExecution(
+                        agentType = workerAgent,
+                        items = state.items,
+                        attemptCount = workerAttempts,
+                        turnCount = state.turnCount
+                    )
+                    when (policy) {
+                        is PolicyDecision.RequirePharmacistApproval -> policy
+                        is PolicyDecision.Deny -> PolicyDecision.RequirePharmacistApproval(policy.violationMessage)
+                        is PolicyDecision.Allow -> null
+                    }
+                }
+
+                if (blockedWorkerPolicy != null) {
+                    Napier.w("[$TAG -> Policy Gate] Parallel tool execution requires pharmacist approval: ${blockedWorkerPolicy.reason}", tag = TAG)
+                    onEvent(PipelineEvent.Suspended(blockedWorkerPolicy.reason))
+                    repository.saveAgentTrace(
+                        turnNumber = state.turnCount + 1,
+                        agentType = RxAgentType.SUPERVISOR.id,
+                        provider = supervisorRuntime.provider.id,
+                        modelName = supervisorRuntime.model,
+                        reasoning = decision.reasoning,
+                        feedbackPrompt = blockedWorkerPolicy.reason,
+                        itemCount = state.items.size,
+                        executionTimeMs = supervisorTimeMs,
+                        isSuccess = true,
+                        errorMessage = "",
+                        flow = "KoogEngine -> ParallelToolPolicyGateTrace"
+                    )
+                    state = state.copy(
+                        isSuspendedForApproval = true,
+                        approvalReason = blockedWorkerPolicy.reason
+                    )
+                    break
+                }
+
                 Napier.d("[$TAG -> Parallel Dispatch Turn ${state.turnCount + 1}] Concurrently executing worker agents: ${parallelWorkers.map { it.id }}...", tag = TAG)
                 onProgress(parallelWorkers.first(), decision.reasoning)
                 onEvent(PipelineEvent.Dispatched(parallelWorkers, decision.reasoning))
@@ -172,7 +261,21 @@ class KoogRxSupervisorEngine(
                     }.awaitAll()
                 }
 
-                val mergedItems = rxAgentTools.mergeParallelResults(state.items, parallelResults.map { it.result })
+                val mailboxes = parallelResults.map { workerRes ->
+                    TaskForkMailbox(
+                        taskId = "turn_${state.turnCount + 1}_${workerRes.agentType.id}",
+                        agentType = workerRes.agentType,
+                        state = if (workerRes.result.isSuccess) AgentFsmState.MERGED else AgentFsmState.FAILED,
+                        isolatedItemsSnapshot = state.items,
+                        resultItems = workerRes.result.getOrDefault(emptyList()),
+                        error = workerRes.result.exceptionOrNull()
+                    )
+                }
+
+                val completedWorkerMap = mailboxes
+                    .filter { it.isCompleted && it.resultItems.isNotEmpty() }
+                    .associate { it.agentType to it.resultItems }
+                val mergedItems = TaskForkMerger.mergeWorkerForks(state.items, completedWorkerMap)
                 // Publish the merged items first so the UI never shows a finished agent with stale data.
                 onEvent(PipelineEvent.ItemsUpdated(mergedItems))
 
@@ -218,6 +321,37 @@ class KoogRxSupervisorEngine(
             }
 
             val targetAgentType = decision.nextAgent ?: break
+            val agentAttempts = state.history.count { it.agentType == targetAgentType }
+            val toolPolicy = PermissionGate.evaluateToolExecution(
+                agentType = targetAgentType,
+                items = state.items,
+                attemptCount = agentAttempts,
+                turnCount = state.turnCount
+            )
+
+            if (toolPolicy is PolicyDecision.RequirePharmacistApproval) {
+                Napier.w("[$TAG -> Policy Gate] Tool execution requires pharmacist approval: ${toolPolicy.reason}", tag = TAG)
+                onEvent(PipelineEvent.Suspended(toolPolicy.reason))
+                repository.saveAgentTrace(
+                    turnNumber = state.turnCount + 1,
+                    agentType = RxAgentType.SUPERVISOR.id,
+                    provider = supervisorRuntime.provider.id,
+                    modelName = supervisorRuntime.model,
+                    reasoning = decision.reasoning,
+                    feedbackPrompt = toolPolicy.reason,
+                    itemCount = state.items.size,
+                    executionTimeMs = supervisorTimeMs,
+                    isSuccess = true,
+                    errorMessage = "",
+                    flow = "KoogEngine -> SupervisorToolPolicyGateTrace"
+                )
+                state = state.copy(
+                    isSuspendedForApproval = true,
+                    approvalReason = toolPolicy.reason
+                )
+                break
+            }
+
             Napier.d("[$TAG -> Turn ${state.turnCount + 1}] Dispatching agent '${targetAgentType.id}' with reasoning: '${decision.reasoning}'", tag = TAG)
             onProgress(targetAgentType, decision.reasoning)
             onEvent(PipelineEvent.Dispatched(listOf(targetAgentType), decision.reasoning))
@@ -371,7 +505,7 @@ class KoogRxSupervisorEngine(
 
         onProgress(RxAgentType.SAFETY_AUDITOR, getString(Res.string.status_finalizing_audit))
         if (finalState.isSuspendedForApproval) {
-            onEvent(PipelineEvent.Suspended(getString(Res.string.reason_suspended)))
+            onEvent(PipelineEvent.Suspended(finalState.approvalReason.ifBlank { getString(Res.string.reason_suspended) }))
         } else {
             onEvent(PipelineEvent.Finalizing(getString(Res.string.reason_finalizing)))
         }

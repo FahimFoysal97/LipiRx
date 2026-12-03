@@ -38,6 +38,9 @@ Every turn and tool execution is automatically logged to SQLite (`AgentExecution
 3. **Turn limit:** The supervisor runs within a strict maximum of 6 turns (`AppConstants.MAX_SUPERVISOR_TURNS`) to prevent infinite loops.
 4. **AgentOps Telemetry:** Every supervisor decision and worker tool execution automatically persists to the `AgentExecutionTrace` table in SQLite.
 5. **Suspension and gating:** If the safety auditor detects high-risk contraindications, unreadable or ambiguous dosages, or low confidence, execution suspends automatically at the Pharmacist Approval Gate. The gate can never be bypassed.
+6. **Declarative Permission Engine (`PermissionGate`):** Evaluates `PolicyDecision` (`Allow`, `RequirePharmacistApproval`, `Deny`) systematically before dispatches and completion.
+7. **Worktree Isolation & Atomic Merging (`TaskForkMerger`):** Parallel worker tools execute on isolated workspace item snapshots (`TaskForkMailbox`) and merge atomically into the master workspace state without field clobbering.
+8. **Prefix Prompt Caching & History Compression:** System prompts structure static role headers at the top to leverage Gemini/Claude/OpenAI prefix prompt caching, auto-compressing past turn history when turn count exceeds 3.
 
 ---
 

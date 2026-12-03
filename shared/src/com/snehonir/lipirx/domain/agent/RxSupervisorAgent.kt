@@ -208,8 +208,12 @@ class RxSupervisorAgent(
         }
         if (state.history.isNotEmpty()) {
             appendLine("- Execution History:")
-            state.history.forEach { record ->
-                appendLine("  * Agent ${record.agentType.id}: Reason='${record.reasoning}', OutputItems=${record.itemCount}")
+            if (state.history.size > 3) {
+                appendLine("  * [Compressed History]: Previously executed ${state.history.size - 2} records. See Episodic Memory above for failure details.")
+            }
+            state.history.takeLast(if (state.history.size > 3) 2 else state.history.size).forEach { record ->
+                val failNote = record.failureReason?.let { " [FAILED: ${it.displayName}]" } ?: ""
+                appendLine("  * Agent ${record.agentType.id}$failNote: Reason='${record.reasoning}', OutputItems=${record.itemCount}")
             }
         }
         appendLine()

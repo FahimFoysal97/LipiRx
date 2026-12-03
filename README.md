@@ -38,6 +38,9 @@ LipiRx features a **Multi-Provider Cloud AI Architecture** (supporting **Google 
 
 1. 🤖 **Supervisor-Driven Multi-Agent AI Orchestration (JetBrains Koog Framework)**:
     - Dynamic turn-by-turn control loop driven by `KoogRxSupervisorEngine` and `RxSupervisorAgent`.
+    - **Declarative Permission Gate (`PermissionGate`)**: Evaluates `PolicyDecision` (`Allow`, `RequirePharmacistApproval`, `Deny`) systematically before tool dispatches and session completion.
+    - **Worktree Isolation & Atomic Merging (`TaskForkMerger`)**: Parallel worker tools run on isolated workspace snapshots (`TaskForkMailbox`) and merge atomically into the master workspace state without field clobbering.
+    - **Prefix Prompt Caching & History Compression**: System prompts structure static role headers at the top to leverage Gemini/Claude/OpenAI prefix prompt caching, auto-compressing past turn history when turn count exceeds 3.
     - Flexible **Per-Agent AI Assignments Matrix**: Assign distinct primary AND fallback AI providers/models for every individual agent tool (`TRANSCRIPTION`, `ENTITY_PARSER`, `GENERIC_SUBSTITUTE`, `SAFETY_AUDITOR`).
     - Configurable **Parallel / Sequential Strategy (`allowParallel`)**: Run independent worker tools (`GENERIC_SUBSTITUTE` & `SAFETY_AUDITOR`) concurrently on Cloud AI, or sequentially step-by-step on On-Device SLM to prevent mobile GPU/NPU memory limits.
     - **Smart Sequential Retry**: Automatic fallback to sequential execution if a parallel tool call fails due to network socket drop or timeout.
@@ -484,9 +487,11 @@ LipiRx includes CLI build scripts for generating custom-named APKs directly into
   python build_and_install.py
   ```
 
-- **Standard Build Tasks**:
-  - Debug APK: `.\kotlin.bat task :androidApp:buildAndroidDebug`
-  - Release APK (R8 Minified): `.\kotlin.bat task :androidApp:buildAndroidRelease`
+- **Standard Build & Test Tasks**:
+  - Run Unit Tests (Shared KMP): `.\kotlin.bat task :shared:testAndroidDebug`
+  - Run Unit Tests (Android App): `.\kotlin.bat task :androidApp:testAndroidDebug`
+  - Build Debug APK: `.\kotlin.bat task :androidApp:buildAndroidDebug`
+  - Build Release APK (R8 Minified): `.\kotlin.bat task :androidApp:buildAndroidRelease`
   - Compile Shared KMP Module: `.\kotlin.bat task :shared:compileAndroidDebug`
 
 ---

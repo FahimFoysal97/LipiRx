@@ -131,6 +131,7 @@ class McpHttpServer(
                 "Access-Control-Allow-Origin: $origin\r\n" +
                 "Access-Control-Allow-Methods: POST, GET, OPTIONS\r\n" +
                 "Access-Control-Allow-Headers: Content-Type, Authorization, Sec-WebSocket-Key, Sec-WebSocket-Version\r\n" +
+                "Connection: close\r\n" +
                 "\r\n"
         output.write(response.toByteArray(Charsets.UTF_8))
         output.flush()
@@ -142,6 +143,7 @@ class McpHttpServer(
         val response = "HTTP/1.1 404 Not Found\r\n" +
                 "Content-Type: ${AppConstants.MIME_TYPE_JSON}; charset=utf-8\r\n" +
                 "Access-Control-Allow-Origin: $origin\r\n" +
+                "Connection: close\r\n" +
                 "Content-Length: ${responseBytes.size}\r\n" +
                 "\r\n"
         output.write(response.toByteArray(Charsets.UTF_8))
@@ -183,6 +185,7 @@ class McpHttpServer(
         val headersStr = "HTTP/1.1 200 OK\r\n" +
                 "Content-Type: ${AppConstants.MIME_TYPE_JSON}; charset=utf-8\r\n" +
                 "Access-Control-Allow-Origin: $origin\r\n" +
+                "Connection: close\r\n" +
                 "Content-Length: ${responseBytes.size}\r\n" +
                 "\r\n"
 
