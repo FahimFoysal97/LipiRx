@@ -17,9 +17,6 @@ fun HomeScreen(
     LaunchedEffect(Unit) {
         viewModel.loadHistoryCount()
     }
-
-    val uiState by viewModel.uiState.collectAsState()
-
     val imagePicker = rememberImagePicker { imageBytes ->
         viewModel.onImageSelected(imageBytes)
         onImageCaptured()
