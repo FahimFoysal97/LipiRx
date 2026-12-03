@@ -318,8 +318,8 @@ class RxAgentTools(
         appendLine("Items (<UNTRUSTED_INPUT_DATA>):")
         appendLine("<UNTRUSTED_INPUT_DATA>")
         appendLine(itemsJson(items) { item ->
-            put("name", item.medicineName); put("form", item.dosageForm)
-            put("schedule", item.schedule); put("units", item.units)
+            put("name", sanitizeText(item.medicineName)); put("form", sanitizeText(item.dosageForm))
+            put("schedule", sanitizeText(item.schedule)); put("units", item.units.coerceIn(0, 1000))
         })
         appendLine("</UNTRUSTED_INPUT_DATA>")
     }
@@ -333,7 +333,7 @@ class RxAgentTools(
         appendLine("Items (<UNTRUSTED_INPUT_DATA>):")
         appendLine("<UNTRUSTED_INPUT_DATA>")
         appendLine(itemsJson(items) { item ->
-            put("medicine", item.medicineName); put("writtenGeneric", item.genericName)
+            put("medicine", sanitizeText(item.medicineName)); put("writtenGeneric", sanitizeText(item.genericName))
         })
         appendLine("</UNTRUSTED_INPUT_DATA>")
     }
@@ -347,10 +347,16 @@ class RxAgentTools(
         appendLine("Items (<UNTRUSTED_INPUT_DATA>):")
         appendLine("<UNTRUSTED_INPUT_DATA>")
         appendLine(itemsJson(items) { item ->
-            put("medicine", item.medicineName); put("strength", item.formattedStrength)
-            put("units", item.units)
+            put("medicine", sanitizeText(item.medicineName)); put("strength", sanitizeText(item.formattedStrength))
+            put("units", item.units.coerceIn(0, 1000))
         })
         appendLine("</UNTRUSTED_INPUT_DATA>")
+    }
+
+    private fun sanitizeText(input: String): String {
+        if (input.isBlank()) return input
+        return input.replace("</UNTRUSTED_INPUT_DATA>", "[ESCAPED_END_TAG]")
+            .replace("<UNTRUSTED_INPUT_DATA>", "[ESCAPED_START_TAG]")
     }
 
     private fun StringBuilder.appendSecurityDirective() {

@@ -31,7 +31,7 @@ class McpHttpServer(
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 serverSocket = ServerSocket(port)
-                Napier.i("[$TAG] Started LipiRx MCP Server on port $port (http://localhost:$port$endpointPath & ws://localhost:$port$endpointPath)", tag = TAG)
+                Napier.i("[$TAG] Started LipiRx MCP Server on port $port (http://localhost:$port$endpointPath & http://<device-ip>:$port$endpointPath)", tag = TAG)
 
                 while (isRunning) {
                     val clientSocket = serverSocket?.accept() ?: break
@@ -62,10 +62,25 @@ class McpHttpServer(
                 val requestLine = headers.firstOrNull() ?: ""
                 val parts = requestLine.split(" ")
                 val method = parts.getOrNull(0) ?: ""
+                val rawPath = parts.getOrNull(1) ?: ""
+                val normalizedPath = rawPath.substringBefore("?")
+
+                val requestOrigin = extractOrigin(headers)
+
+                // Validate request path: accept configured endpoint, /mcp, root /, or any */mcp path
+                val isPathValid = normalizedPath == endpointPath ||
+                        normalizedPath == "/mcp" ||
+                        normalizedPath == "/" ||
+                        normalizedPath.endsWith("/mcp")
+
+                if (!isPathValid) {
+                    sendNotFound(output, requestOrigin)
+                    return
+                }
 
                 // Handle CORS OPTIONS preflight
                 if (method.equals("OPTIONS", ignoreCase = true)) {
-                    sendCorsPreflight(output)
+                    sendCorsPreflight(output, requestOrigin)
                     return
                 }
 
@@ -79,11 +94,17 @@ class McpHttpServer(
                 }
 
                 // Handle standard HTTP POST
-                handleHttpPostSession(input, output, headers)
+                handleHttpPostSession(input, output, headers, requestOrigin)
             }
         }.onFailure { ex ->
             Napier.w("[$TAG -> Warning] Client connection error: ${ex.message}", throwable = ex, tag = TAG)
         }
+    }
+
+    private fun extractOrigin(headers: List<String>): String {
+        return headers.firstOrNull { it.startsWith("Origin:", ignoreCase = true) }
+            ?.substringAfter(":")?.trim()
+            ?.takeIf { it.isNotBlank() } ?: "*"
     }
 
     private fun parseHttpHeaders(input: InputStream): List<String> {
@@ -105,9 +126,9 @@ class McpHttpServer(
         return headers
     }
 
-    private fun sendCorsPreflight(output: OutputStream) {
+    private fun sendCorsPreflight(output: OutputStream, origin: String) {
         val response = "HTTP/1.1 204 No Content\r\n" +
-                "Access-Control-Allow-Origin: *\r\n" +
+                "Access-Control-Allow-Origin: $origin\r\n" +
                 "Access-Control-Allow-Methods: POST, GET, OPTIONS\r\n" +
                 "Access-Control-Allow-Headers: Content-Type, Authorization, Sec-WebSocket-Key, Sec-WebSocket-Version\r\n" +
                 "\r\n"
@@ -115,7 +136,25 @@ class McpHttpServer(
         output.flush()
     }
 
-    private suspend fun handleHttpPostSession(input: InputStream, output: OutputStream, headers: List<String>) {
+    private fun sendNotFound(output: OutputStream, origin: String) {
+        val responseBody = """{"error":"404 Not Found","message":"LipiRx MCP endpoint not found"}"""
+        val responseBytes = responseBody.toByteArray(Charsets.UTF_8)
+        val response = "HTTP/1.1 404 Not Found\r\n" +
+                "Content-Type: ${AppConstants.MIME_TYPE_JSON}; charset=utf-8\r\n" +
+                "Access-Control-Allow-Origin: $origin\r\n" +
+                "Content-Length: ${responseBytes.size}\r\n" +
+                "\r\n"
+        output.write(response.toByteArray(Charsets.UTF_8))
+        output.write(responseBytes)
+        output.flush()
+    }
+
+    private suspend fun handleHttpPostSession(
+        input: InputStream,
+        output: OutputStream,
+        headers: List<String>,
+        origin: String
+    ) {
         var contentLength = 0
         headers.forEach { line ->
             if (line.startsWith("Content-Length:", ignoreCase = true)) {
@@ -143,7 +182,7 @@ class McpHttpServer(
         val responseBytes = responseBody.toByteArray(Charsets.UTF_8)
         val headersStr = "HTTP/1.1 200 OK\r\n" +
                 "Content-Type: ${AppConstants.MIME_TYPE_JSON}; charset=utf-8\r\n" +
-                "Access-Control-Allow-Origin: *\r\n" +
+                "Access-Control-Allow-Origin: $origin\r\n" +
                 "Content-Length: ${responseBytes.size}\r\n" +
                 "\r\n"
 

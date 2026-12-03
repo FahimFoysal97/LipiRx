@@ -199,7 +199,10 @@ class RxSupervisorAgent(
             appendLine("- Medicines in workspace (<UNTRUSTED_INPUT_DATA>):")
             appendLine("<UNTRUSTED_INPUT_DATA>")
             state.items.forEachIndexed { i, item ->
-                appendLine("  $i: '${item.medicineName}', Strength='${item.formattedStrength}', Generic='${item.genericName}', SubstitutesCount=${item.similarBrands.size}, NeedsReview=${item.needsReview}")
+                val medName = sanitizeText(item.medicineName)
+                val strength = sanitizeText(item.formattedStrength)
+                val generic = sanitizeText(item.genericName)
+                appendLine("  $i: '$medName', Strength='$strength', Generic='$generic', SubstitutesCount=${item.similarBrands.size}, NeedsReview=${item.needsReview}")
             }
             appendLine("</UNTRUSTED_INPUT_DATA>")
         }
@@ -213,6 +216,12 @@ class RxSupervisorAgent(
         appendLine("""Return ONLY a JSON object with this structure:""")
         appendLine("""{"nextAgent": "TRANSCRIPTION"|"ENTITY_PARSER"|"GENERIC_SUBSTITUTE"|"SAFETY_AUDITOR"|"PARALLEL"|"FINISH", "parallelAgents": ["GENERIC_SUBSTITUTE", "SAFETY_AUDITOR"], "reasoning": "Explanation", "feedbackPrompt": "Instructions", "isSuspendedForApproval": false, "approvalReason": ""}""")
         appendLine("""Note: When both generic substitutes and safety audit are needed, dispatch them concurrently in parallel by setting "nextAgent": "PARALLEL" and "parallelAgents": ["GENERIC_SUBSTITUTE", "SAFETY_AUDITOR"].""")
+    }
+
+    private fun sanitizeText(input: String): String {
+        if (input.isBlank()) return input
+        return input.replace("</UNTRUSTED_INPUT_DATA>", "[ESCAPED_END_TAG]")
+            .replace("<UNTRUSTED_INPUT_DATA>", "[ESCAPED_START_TAG]")
     }
 
     private fun buildCorrectionPrompt(initialPrompt: String, parseError: String): String = buildString {

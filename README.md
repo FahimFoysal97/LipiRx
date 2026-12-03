@@ -65,8 +65,11 @@ LipiRx features a **Multi-Provider Cloud AI Architecture** (supporting **Google 
 
 5. 🔌 **Embedded Model Context Protocol (MCP) Server**:
     - Built-in JSON-RPC 2.0 server (`LipiRxMcpServer`) listening on HTTP port `8080` (`McpHttpServer`).
+    - **Dual POS & Terminal Access**: Supports direct local Wi-Fi LAN connections from pharmacy POS desktop computers (`http://<phone-ip>:8080/lipirx/mcp`) AND USB ADB port forwarding (`adb forward tcp:8080 tcp:8080` at `http://localhost:8080/lipirx/mcp`).
+    - Dynamic CORS origin echoing (`extractOrigin`) automatically returning the caller's requesting origin (`http://localhost:8080`, `http://127.0.0.1:8080`, or POS desktop origin) to prevent cross-origin blocks.
+    - Flexible path matching (`/lipirx/mcp`, `/mcp`, `/`) with HTTP `404 Not Found` protection for unknown endpoints.
     - Exposes prescription history (`lipirx://history/scans`), provider configurations (`lipirx://config/providers`), and SQLite AgentOps forensic execution traces (`lipirx://history/traces`) as MCP Resources.
-    - Exposes vision OCR, entity parsing, generic substitutes, patient safety audit, trace querying, and benchmark evaluation as executable MCP Tools for terminal scripts, Claude Desktop, Cursor, and Pharmacy POS software.
+    - Exposes vision OCR, entity parsing, generic substitutes, patient safety audit, trace querying, and benchmark evaluation as executable MCP Tools.
 
 6. 📊 **Reactive Per-Scan AgentOps Forensic Telemetry Dashboard**:
     - Room 3 KMP SQLite database table (`AgentExecutionTrace`) automatically recording timestamps, provider/model metadata, reasoning steps, feedback prompts, turn durations, item counts, and pass/fail states.
@@ -216,6 +219,11 @@ LipiRx includes an embedded **Model Context Protocol (MCP)** server engine (`Lip
      │   Config & Traces)    │                  │   OCR/Parsing/Traces) │
      └───────────────────────┘                  └───────────────────────┘
 ```
+
+### Server Architecture & Dual Access Options:
+- **Dual POS & Terminal Integration**: `McpHttpServer` listens on port `8080`, supporting direct connections over local Wi-Fi LAN (`http://<phone-ip>:8080/lipirx/mcp`) for pharmacy POS desktop software AND local USB bridge access (`http://localhost:8080/lipirx/mcp`) via `adb forward tcp:8080 tcp:8080` for terminal scripts, Claude Desktop, and Cursor.
+- **Dynamic CORS Origin Echoing**: `extractOrigin(headers)` inspects incoming HTTP request headers and echoes back the caller's origin (`http://localhost:8080`, `http://127.0.0.1:8080`, or custom desktop POS origin) in `Access-Control-Allow-Origin`.
+- **Flexible Path Matching**: Normalizes and validates incoming request paths against `endpointPath` ([`AppConstants.DEFAULT_MCP_PATH`](file:///D:/NewProject4/shared/src/com/snehonir/lipirx/common/AppConstants.kt)), `/mcp`, or `/`, responding with HTTP `404 Not Found` for invalid endpoints.
 
 ### Exposed Capabilities:
 - **MCP Resources (`resources/list`, `resources/read`)**:
