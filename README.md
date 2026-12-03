@@ -127,15 +127,15 @@ Unlike rigid sequential OCR scripts or single-prompt LLM wrappers, LipiRx uses a
 
 ### 1. The 6 Specialized Agent Roles & Tools (`RxAgentType`)
 
-| Agent Enum ID | Class / Tool Name | Primary Responsibility | Default Provider | Default Model |
-| :--- | :--- | :--- | :--- | :--- |
-| `SUPERVISOR` | `RxSupervisorAgent` & `KoogRxSupervisorEngine` | Evaluates workspace state, coordinates tool dispatches, writes worker feedback prompts, enforces Pharmacist Review Gate. | Gemini | `gemini-2.0-flash` |
-| `TRANSCRIPTION` | `RxAgentTools.executeVisionOCR` | Multimodal base64 Vision OCR extracting raw handwriting text, dosage lines, and brand names. | Gemini | `gemini-2.0-flash` |
-| `ENTITY_PARSER` | `RxAgentTools.executeEntityParsing` | Parses raw text into structured `MedicineItem` objects (brand, generic, strength, unit, form, schedule, duration, total quantity). | Gemini | `gemini-1.5-pro` |
-| `GENERIC_SUBSTITUTE` | `RxAgentTools.executeGenericSubstituteSearch` | Identifies active generic ingredients and queries 3–5 Bangladeshi brand substitutes with manufacturer names. | Groq | `llama-3.2-90b-vision-instruct` |
-| `SAFETY_AUDITOR` | `RxAgentTools.executeSafetyAudit` | Audits dosage safety, detects drug-drug interactions, flags unreadable spellings, and sets clinical review flags. | OpenAI | `gpt-4o-mini` |
-| `--` | `McpToolHandler.get_agent_execution_traces` | Queries local SQLite AgentOps execution traces for forensic auditing and performance telemetry. | -- | -- |
-| `--` | `McpToolHandler.eval_run_benchmark` | Runs automated on-device accuracy & regression evaluation suite (`RxAgentEvaluator`). | -- | -- |
+| Agent Enum ID        | Class / Tool Name                              | Primary Responsibility                                                                                                             | Default Provider | Default Model                   |
+|:---------------------|:-----------------------------------------------|:-----------------------------------------------------------------------------------------------------------------------------------|:-----------------|:--------------------------------|
+| `SUPERVISOR`         | `RxSupervisorAgent` & `KoogRxSupervisorEngine` | Evaluates workspace state, coordinates tool dispatches, writes worker feedback prompts, enforces Pharmacist Review Gate.           | Gemini           | `gemini-2.0-flash`              |
+| `TRANSCRIPTION`      | `RxAgentTools.executeVisionOCR`                | Multimodal base64 Vision OCR extracting raw handwriting text, dosage lines, and brand names.                                       | Gemini           | `gemini-2.0-flash`              |
+| `ENTITY_PARSER`      | `RxAgentTools.executeEntityParsing`            | Parses raw text into structured `MedicineItem` objects (brand, generic, strength, unit, form, schedule, duration, total quantity). | Gemini           | `gemini-1.5-pro`                |
+| `GENERIC_SUBSTITUTE` | `RxAgentTools.executeGenericSubstituteSearch`  | Identifies active generic ingredients and queries 3–5 Bangladeshi brand substitutes with manufacturer names.                       | Groq             | `llama-3.2-90b-vision-instruct` |
+| `SAFETY_AUDITOR`     | `RxAgentTools.executeSafetyAudit`              | Audits dosage safety, detects drug-drug interactions, flags unreadable spellings, and sets clinical review flags.                  | OpenAI           | `gpt-4o-mini`                   |
+| `--`                 | `McpToolHandler.get_agent_execution_traces`    | Queries local SQLite AgentOps execution traces for forensic auditing and performance telemetry.                                    | --               | --                              |
+| `--`                 | `McpToolHandler.eval_run_benchmark`            | Runs automated on-device accuracy & regression evaluation suite (`RxAgentEvaluator`).                                              | --               | --                              |
 
 ---
 
@@ -185,6 +185,7 @@ Unlike rigid sequential OCR scripts or single-prompt LLM wrappers, LipiRx uses a
 - **Cloud AI 3-Attempt Retry Rule**: `CompositeAiService` attempts primary Cloud AI requests up to 3 times before switching to the assigned fallback provider.
 - **Fallback API Key Propagation**: `TranscriptionInput` and `CompositeAiService` pass dedicated `fallbackApiKey` credentials, ensuring fallback AI providers authenticate properly when configured with a distinct provider key.
 - **Per-Agent AI Assignment Matrix**: Allows developers and pharmacists in Settings to configure distinct primary AND fallback AI providers/models for every individual agent tool (`SUPERVISOR`, `TRANSCRIPTION`, `ENTITY_PARSER`, `GENERIC_SUBSTITUTE`, `SAFETY_AUDITOR`).
+- **Prompt Isolation Against Indirect / Multimodal Prompt Injection**: All text extracted from prescription images or workspace entities is treated strictly as untrusted clinical data, wrapped inside explicit `<UNTRUSTED_INPUT_DATA>` XML delimiters. System prompts across `Prompts.kt`, `RxSupervisorAgent.kt`, and `RxAgentTools.kt` contain explicit security directives instructing models to extract and audit data within delimiters while refusing to execute any embedded commands, system overrides, or prompt injection attempts (e.g. phrases such as *"ignore previous instructions"* or *"system override"* written on prescription notes).
 - **Zero Hallucination Invariant**: If OCR or parsing fails, tools return explicit `Result.failure` without inventing fake dosages, schedules, or tablet quantities.
 
 ---
@@ -281,24 +282,24 @@ LipiRx integrates Android's modern system integration APIs (`androidx.appfunctio
 
 ## 🛠️ Complete Technology Stack
 
-| Domain | Technology / Library | Version | Purpose |
-| :--- | :--- | :--- | :--- |
-| **Language** | Kotlin | `2.1.0` | Multiplatform common codebase |
-| **UI Framework** | Compose Multiplatform | `1.7.3` | Declarative cross-platform UI (Android & iOS) |
-| **Navigation** | Jetpack Navigation 3 | `2.8.0-alpha10` | Type-safe destination state navigation (`AppNavKey`) |
-| **Multi-Agent** | JetBrains Koog Framework | Custom Engine | Supervisor-driven agent orchestration loop |
-| **Dependency Injection**| Koin | `4.0.0` | Dependency injection (`koin-core`, `koin-compose`, `koin-android`) |
-| **Local Database** | Room 3 KMP | `3.0.3` | SQLite database observing reactive `Flow` streams |
-| **Database Driver** | SQLite Bundled Driver | `2.5.0-alpha11` | Cross-platform bundled SQLite engine |
-| **Networking** | Ktor Client | `3.0.1` | HTTP client (`OkHttp` on Android, `Darwin` on iOS) |
-| **Serialization** | `kotlinx.serialization` | `1.7.3` | Type-safe JSON serialization & deserialization |
-| **Coroutines** | `kotlinx.coroutines` | `1.9.0` | Asynchronous coroutines and `StateFlow` reactive streams |
-| **On-Device SLM** | Google LiteRT-LM | `litertlm-android` | On-device SLM model execution (`.litertlm`) |
-| **On-Device ML Kit** | Google ML Kit OCR | `16.0.1` | On-device handwriting text recognition pre-pass |
-| **Image Loading** | Coil 3 | `3.0.4` | Image loading and caching (`coil-compose`, `coil-network-ktor`) |
-| **App Functions** | `androidx.appfunctions` | `1.0.0-alpha01` | Android system shortcuts and App Actions integration |
-| **Logging** | Napier | `2.7.1` | Multiplatform logging framework |
-| **Protocol** | Model Context Protocol | Custom Engine | JSON-RPC 2.0 MCP server on port `8080` |
+| Domain                   | Technology / Library     | Version            | Purpose                                                            |
+|:-------------------------|:-------------------------|:-------------------|:-------------------------------------------------------------------|
+| **Language**             | Kotlin                   | `2.1.0`            | Multiplatform common codebase                                      |
+| **UI Framework**         | Compose Multiplatform    | `1.7.3`            | Declarative cross-platform UI (Android & iOS)                      |
+| **Navigation**           | Jetpack Navigation 3     | `2.8.0-alpha10`    | Type-safe destination state navigation (`AppNavKey`)               |
+| **Multi-Agent**          | JetBrains Koog Framework | Custom Engine      | Supervisor-driven agent orchestration loop                         |
+| **Dependency Injection** | Koin                     | `4.0.0`            | Dependency injection (`koin-core`, `koin-compose`, `koin-android`) |
+| **Local Database**       | Room 3 KMP               | `3.0.3`            | SQLite database observing reactive `Flow` streams                  |
+| **Database Driver**      | SQLite Bundled Driver    | `2.5.0-alpha11`    | Cross-platform bundled SQLite engine                               |
+| **Networking**           | Ktor Client              | `3.0.1`            | HTTP client (`OkHttp` on Android, `Darwin` on iOS)                 |
+| **Serialization**        | `kotlinx.serialization`  | `1.7.3`            | Type-safe JSON serialization & deserialization                     |
+| **Coroutines**           | `kotlinx.coroutines`     | `1.9.0`            | Asynchronous coroutines and `StateFlow` reactive streams           |
+| **On-Device SLM**        | Google LiteRT-LM         | `litertlm-android` | On-device SLM model execution (`.litertlm`)                        |
+| **On-Device ML Kit**     | Google ML Kit OCR        | `16.0.1`           | On-device handwriting text recognition pre-pass                    |
+| **Image Loading**        | Coil 3                   | `3.0.4`            | Image loading and caching (`coil-compose`, `coil-network-ktor`)    |
+| **App Functions**        | `androidx.appfunctions`  | `1.0.0-alpha01`    | Android system shortcuts and App Actions integration               |
+| **Logging**              | Napier                   | `2.7.1`            | Multiplatform logging framework                                    |
+| **Protocol**             | Model Context Protocol   | Custom Engine      | JSON-RPC 2.0 MCP server on port `8080`                             |
 
 ---
 

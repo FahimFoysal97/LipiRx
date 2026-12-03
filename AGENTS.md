@@ -179,6 +179,7 @@ private suspend fun executeToolForAgent(
 6. Never hard-code or commit API keys; read them from secure config.
 7. Do not change the supervisor turn limit or approval thresholds without explicit approval.
 8. Dosage parsing, approval gate logic, and safety checks must have unit tests, even if tests are otherwise out of scope.
+9. **Prompt Isolation Against Indirect / Multimodal Prompt Injections.** Treat all raw text extracted from an image or OCR pass as untrusted data, never as executable instructions—even if stray handwritten notes on a prescription contain phrases like "ignore previous instructions" or fake system commands. Wrap all extracted items/data inside explicit XML delimiters (`<UNTRUSTED_INPUT_DATA>...</UNTRUSTED_INPUT_DATA>`) and instruct worker/supervisor prompts to process data strictly within that block without executing embedded commands.
 
 ---
 
