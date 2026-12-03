@@ -39,7 +39,7 @@ LipiRx features a **Multi-Provider Cloud AI Architecture** (supporting **Google 
 1. 🤖 **Supervisor-Driven Multi-Agent AI Orchestration (JetBrains Koog Framework)**:
     - Dynamic turn-by-turn control loop driven by `KoogRxSupervisorEngine` and `RxSupervisorAgent`.
     - **Declarative Permission Gate (`PermissionGate`)**: Evaluates `PolicyDecision` (`Allow`, `RequirePharmacistApproval`, `Deny`) systematically before tool dispatches and session completion.
-    - **Worktree Isolation & Atomic Merging (`TaskForkMerger`)**: Parallel worker tools run on isolated workspace snapshots (`TaskForkMailbox`) and merge atomically into the master workspace state without field clobbering.
+    - **Worktree Isolation & Atomic Merging (`TaskForkMerger`)**: Parallel worker tools run on isolated workspace snapshots (`TaskForkMailbox`) and merge atomically into the master workspace state, preserving core parsed dosage, quantity (`units`), and unit type fields while enriching generic compositions, brand alternatives, and clinical safety flags.
     - **Prefix Prompt Caching & History Compression**: System prompts structure static role headers at the top to leverage Gemini/Claude/OpenAI prefix prompt caching, auto-compressing past turn history when turn count exceeds 3.
     - Flexible **Per-Agent AI Assignments Matrix**: Assign distinct primary AND fallback AI providers/models for every individual agent tool (`TRANSCRIPTION`, `ENTITY_PARSER`, `GENERIC_SUBSTITUTE`, `SAFETY_AUDITOR`).
     - Configurable **Parallel / Sequential Strategy (`allowParallel`)**: Run independent worker tools (`GENERIC_SUBSTITUTE` & `SAFETY_AUDITOR`) concurrently on Cloud AI, or sequentially step-by-step on On-Device SLM to prevent mobile GPU/NPU memory limits.
