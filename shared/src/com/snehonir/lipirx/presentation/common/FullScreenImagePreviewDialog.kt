@@ -64,6 +64,12 @@ import kotlin.math.roundToInt
 private const val MAX_ZOOM = 6f
 private const val DOUBLE_TAP_ZOOM = 2.5f
 
+/**
+ * Fullscreen dialog composable offering pan, pinch-to-zoom, double-tap zoom, and scale reset controls for prescription images.
+ *
+ * @param imageByteArray Prescription image bytes.
+ * @param onDismiss Callback closing fullscreen preview dialog.
+ */
 @Composable
 fun FullScreenImagePreviewDialog(
     imageByteArray: ByteArray,

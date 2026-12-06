@@ -13,6 +13,9 @@ import com.snehonir.lipirx.resources.reason_substitutes_enriched
 import com.snehonir.lipirx.resources.reason_transcription_done
 import org.jetbrains.compose.resources.getString
 
+/**
+ * Constants, action tokens, and localized reasoning builders for supervisor agent state decisions.
+ */
 object SupervisorConstants {
     const val AGENT_NAME = "Rx Supervisor Manager Agent"
     const val MAX_PER_AGENT_ATTEMPTS = 3

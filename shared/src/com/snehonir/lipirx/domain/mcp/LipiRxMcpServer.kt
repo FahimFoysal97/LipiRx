@@ -5,11 +5,24 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
+/**
+ * Embedded Model Context Protocol (MCP) server handling JSON-RPC 2.0 requests.
+ *
+ * @property resourceHandler Handler serving MCP resources (`lipirx://history/scans`, `lipirx://config/providers`, `lipirx://history/traces`).
+ * @property toolHandler Handler executing MCP tools (`scan_prescription_vision_ocr`, `parse_medical_entities`, `eval_run_benchmark`).
+ * @property jsonParser Lenient JSON serializer for JSON-RPC 2.0 request/response parsing.
+ */
 class LipiRxMcpServer(
     private val resourceHandler: McpResourceHandler,
     private val toolHandler: McpToolHandler,
     private val jsonParser: Json = Json { ignoreUnknownKeys = true; prettyPrint = true }
 ) {
+    /**
+     * Processes raw incoming JSON-RPC 2.0 request strings and returns serialized responses.
+     *
+     * @param rawJsonRequest Incoming JSON-RPC request string.
+     * @return Serialized JSON-RPC response payload string.
+     */
     suspend fun handleJsonRpcRequest(rawJsonRequest: String): String {
         Napier.d("[$TAG] Processing incoming JSON-RPC Request (${rawJsonRequest.length} chars)...", tag = TAG)
 

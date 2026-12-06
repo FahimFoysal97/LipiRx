@@ -24,9 +24,23 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.getString
 import kotlin.time.Duration.Companion.milliseconds
 
+/**
+ * Polymorphic AI service router coordinating primary and secondary fallback AI provider calls.
+ *
+ * Implements 3-attempt retry loops and automatic fallback escalation across cloud AI providers
+ * (Gemini, OpenAI, Claude, Groq, Custom) and on-device SLM execution ([AiProvider.OnDevice]).
+ *
+ * @property services Map of registered AI providers to their respective [LipiRxAiService] implementations.
+ */
 class CompositeAiService(
     private val services: Map<AiProvider, LipiRxAiService>
 ) {
+    /**
+     * Resolves the target [LipiRxAiService] instance for a specified [AiProvider].
+     *
+     * @param provider Target AI provider.
+     * @return [LipiRxAiService] service instance.
+     */
     fun getService(provider: AiProvider): LipiRxAiService {
         return services[provider] ?: services.values.first()
     }

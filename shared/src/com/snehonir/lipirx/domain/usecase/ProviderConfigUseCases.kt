@@ -12,6 +12,11 @@ import com.snehonir.lipirx.domain.model.OnDeviceStrategy
 import com.snehonir.lipirx.domain.repository.PrescriptionRepository
 
 // ── Read Provider Configuration ──────────────────────────────────────────────
+/**
+ * Use case retrieving global AI provider settings and theme configuration from local database.
+ *
+ * @property repository Prescription repository interface.
+ */
 class GetProviderConfigUseCase(
     private val repository: PrescriptionRepository
 ) : LipiRxSuspendUseCase<LipiRxNoParams, ProviderConfigEntity> {
@@ -24,7 +29,16 @@ class GetProviderConfigUseCase(
     }
 }
 
-// ── Save Provider Configuration ──────────────────────────────────────────────
+/**
+ * Parameters for saving global AI provider and theme configurations.
+ *
+ * @property providerType Active AI provider identifier string.
+ * @property customUrl Custom endpoint URL for local OpenAI-compatible API instances.
+ * @property apiKey Encrypted or raw API authentication key.
+ * @property modelName Active AI model name.
+ * @property themeMode Application visual theme mode (`system`, `light`, `dark`).
+ * @property flow Diagnostic telemetry flow tag.
+ */
 data class SaveProviderConfigParams(
     val providerType: String = "",
     val customUrl: String = "",
@@ -34,6 +48,11 @@ data class SaveProviderConfigParams(
     val flow: String = ""
 )
 
+/**
+ * Use case persisting global AI provider settings to local storage.
+ *
+ * @property repository Prescription repository interface.
+ */
 class SaveProviderConfigUseCase(
     private val repository: PrescriptionRepository
 ) : LipiRxSuspendUseCase<SaveProviderConfigParams, Unit> {
@@ -52,7 +71,17 @@ class SaveProviderConfigUseCase(
     }
 }
 
-// ── Save Per-Agent Tool Configuration ───────────────────────────────────────
+/**
+ * Parameters for saving per-agent tool AI assignments.
+ *
+ * @property agentType Specialized worker agent role.
+ * @property provider Primary AI provider.
+ * @property selectedModel Selected primary model name.
+ * @property modelName Alias for selected primary model name.
+ * @property fallbackProvider Assigned secondary/fallback AI provider.
+ * @property fallbackModel Assigned fallback model name.
+ * @property flow Diagnostic telemetry flow tag.
+ */
 data class SaveAgentConfigParams(
     val agentType: RxAgentType,
     val provider: AiProvider,
@@ -65,6 +94,11 @@ data class SaveAgentConfigParams(
     val effectiveModel: String get() = modelName.ifBlank { selectedModel }
 }
 
+/**
+ * Use case persisting per-agent primary and fallback AI provider configurations.
+ *
+ * @property repository Prescription repository interface.
+ */
 class SaveAgentConfigUseCase(
     private val repository: PrescriptionRepository
 ) : LipiRxSuspendUseCase<SaveAgentConfigParams, Unit> {
@@ -83,7 +117,11 @@ class SaveAgentConfigUseCase(
     }
 }
 
-// ── Read All Agent Tool Configurations ───────────────────────────────────────
+/**
+ * Use case retrieving per-agent AI assignment matrix across all worker tools.
+ *
+ * @property repository Prescription repository interface.
+ */
 class GetAgentConfigsUseCase(
     private val repository: PrescriptionRepository
 ) : LipiRxSuspendUseCase<LipiRxNoParams, Map<RxAgentType, AgentConfig>> {

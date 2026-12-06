@@ -22,6 +22,13 @@ import io.ktor.http.contentType
 import kotlinx.serialization.json.Json
 import kotlin.io.encoding.Base64
 
+/**
+ * Abstract base service executing OpenAI-compatible REST API endpoints (OpenAI, Groq, local Ollama/vLLM).
+ *
+ * @property httpClient Ktor HTTP client instance.
+ * @property defaultApiKey Default fallback API authentication key.
+ * @property jsonParser JSON serializer instance.
+ */
 abstract class OpenAiCompatibleAiService(
     protected val httpClient: HttpClient,
     private val defaultApiKey: String = "",

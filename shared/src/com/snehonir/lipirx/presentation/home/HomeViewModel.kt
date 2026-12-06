@@ -8,6 +8,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 
+/**
+ * ViewModel managing home prescription capture screen state and camera image selection.
+ *
+ * @property sessionState Central prescription session state provider.
+ * @property getScanHistoryUseCase Use case observing saved scan history record count.
+ */
 class HomeViewModel(
     private val sessionState: PrescriptionSessionState,
     private val getScanHistoryUseCase: GetScanHistoryUseCase

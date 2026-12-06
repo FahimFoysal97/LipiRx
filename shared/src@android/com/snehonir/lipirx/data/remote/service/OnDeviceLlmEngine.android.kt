@@ -15,12 +15,14 @@ import androidx.core.net.toUri
 
 import org.koin.core.context.GlobalContext
 
+/** Helper retrieving Android application context from Global Koin DI context. */
 fun getAndroidApplicationContext(): Context? {
     return runCatching {
         GlobalContext.get().get<Context>()
     }.getOrNull()
 }
 
+/** Android actual implementation of [OnDeviceLlmEngine] running LiteRT-LM `.litertlm` model inference with NPU/GPU/CPU hardware fallback. */
 actual class OnDeviceLlmEngine actual constructor() {
     private val executor = Executors.newSingleThreadExecutor()
     private val dispatcher = executor.asCoroutineDispatcher()

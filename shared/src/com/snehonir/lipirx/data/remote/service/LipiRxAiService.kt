@@ -27,6 +27,9 @@ import com.snehonir.lipirx.resources.error_unprocessable_entity
 import io.github.aakira.napier.Napier
 import org.jetbrains.compose.resources.getString
 
+/**
+ * Service contract for cloud and on-device AI providers.
+ */
 interface LipiRxAiService {
     val provider: AiProvider
 

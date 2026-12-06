@@ -17,6 +17,16 @@ import java.net.Socket
 import java.security.MessageDigest
 import kotlin.time.Duration.Companion.milliseconds
 
+/**
+ * Embedded HTTP and WebSocket server exposing Model Context Protocol (MCP) endpoints.
+ *
+ * Listens on configured TCP port (default 8080) and handles HTTP JSON-RPC 2.0 requests
+ * and persistent WebSocket sessions for remote POS systems and IDE developer tools.
+ *
+ * @property mcpServer Model Context Protocol server handling RPC resource and tool calls.
+ * @property port Local TCP port to bind server socket.
+ * @property endpointPath URL path endpoint for MCP server routing.
+ */
 class McpHttpServer(
     private val mcpServer: LipiRxMcpServer,
     private val port: Int = AppConstants.DEFAULT_MCP_PORT,
@@ -25,6 +35,9 @@ class McpHttpServer(
     private var isRunning = false
     private var serverSocket: ServerSocket? = null
 
+    /**
+     * Binds the server socket and starts accepting client connections on [Dispatchers.IO].
+     */
     fun start() {
         if (isRunning) return
         isRunning = true
@@ -45,6 +58,9 @@ class McpHttpServer(
         }
     }
 
+    /**
+     * Stops the server and closes active server socket connections.
+     */
     fun stop() {
         isRunning = false
         runCatching { serverSocket?.close() }

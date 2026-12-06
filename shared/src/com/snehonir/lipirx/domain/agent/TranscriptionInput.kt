@@ -4,6 +4,22 @@ import com.snehonir.lipirx.common.AppConstants
 import com.snehonir.lipirx.domain.model.AiProvider
 import com.snehonir.lipirx.domain.model.OnDeviceStrategy
 
+/**
+ * Data container representing prescription image payload and AI execution parameters for Vision OCR.
+ *
+ * @property imageByteArray Prescription camera or gallery image bytes.
+ * @property selectedModel Selected primary AI model name.
+ * @property provider Assigned primary AI provider.
+ * @property providedApiKey Primary API authentication key.
+ * @property customUrl Custom endpoint URL for local OpenAI-compatible instances (Ollama/vLLM).
+ * @property mimeType Image MIME type string (`image/jpeg`, `image/png`).
+ * @property strategy Active on-device execution strategy ([OnDeviceStrategy]).
+ * @property fallbackProvider Assigned fallback AI provider.
+ * @property fallbackModel Assigned fallback model name.
+ * @property fallbackApiKey Fallback API authentication key.
+ * @property onProgress Progress callback reporting step number and status message text.
+ * @property sessionId Scan session telemetry identifier.
+ */
 data class TranscriptionInput(
     val imageByteArray: ByteArray,
     val selectedModel: String,

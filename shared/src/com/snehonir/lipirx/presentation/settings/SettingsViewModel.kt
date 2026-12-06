@@ -37,6 +37,18 @@ import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.Dispatchers
 import org.jetbrains.compose.resources.getString
 
+/**
+ * ViewModel managing AI provider API keys, custom endpoints, on-device execution strategy, per-agent AI assignment matrix, and visual theme settings.
+ *
+ * @property getProviderConfigUseCase Use case reading global provider configuration.
+ * @property saveProviderConfigUseCase Use case persisting global provider configuration.
+ * @property getAgentConfigsUseCase Use case retrieving per-agent AI model matrix.
+ * @property saveAgentConfigUseCase Use case persisting per-agent AI model assignments.
+ * @property manageOnDeviceStrategyUseCase Use case updating on-device execution strategy.
+ * @property manageMcpServerUseCase Use case starting/stopping embedded MCP server.
+ * @property fetchAvailableModelsUseCase Use case fetching model lists from AI provider endpoints.
+ * @property repository Prescription repository interface.
+ */
 class SettingsViewModel(
     private val getProviderConfigUseCase: GetProviderConfigUseCase,
     private val saveProviderConfigUseCase: SaveProviderConfigUseCase,

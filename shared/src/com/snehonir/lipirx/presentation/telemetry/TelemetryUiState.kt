@@ -3,6 +3,9 @@ package com.snehonir.lipirx.presentation.telemetry
 import com.snehonir.lipirx.data.local.entity.AgentExecutionTraceEntity
 import com.snehonir.lipirx.domain.agent.RxAgentType
 
+/**
+ * Immutable UI state snapshot for AgentOps forensic telemetry dashboard screen.
+ */
 data class TelemetryUiState(
     val traces: List<AgentExecutionTraceEntity> = emptyList(),
     val totalPipelineTimeMs: Long = 0L,

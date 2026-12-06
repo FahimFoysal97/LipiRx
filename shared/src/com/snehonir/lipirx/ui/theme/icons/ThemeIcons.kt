@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
+/** Vector icon definitions for light theme, dark theme, and system default theme toggles. */
 val SystemThemeVectorIcon: ImageVector = ImageVector.Builder(
     name = "SystemTheme",
     defaultWidth = 24.dp,

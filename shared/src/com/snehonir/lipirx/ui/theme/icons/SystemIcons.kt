@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
+/** Vector icon definitions for settings, strategy selection, and pipeline assignment matrices. */
 val OnDeviceStrategyVectorIcon: ImageVector = ImageVector.Builder(
     name = "OnDeviceStrategy",
     defaultWidth = 24.dp,

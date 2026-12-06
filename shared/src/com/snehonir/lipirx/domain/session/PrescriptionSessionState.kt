@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/**
+ * Immutable session data snapshot representing active prescription processing state and workspace items.
+ */
 data class SessionData(
     val imageByteArray: ByteArray? = null,
     val isLoading: Boolean = false,

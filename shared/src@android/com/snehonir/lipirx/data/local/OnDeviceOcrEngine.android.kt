@@ -10,6 +10,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+/** Android actual implementation of [OnDeviceOcrEngine] using Google ML Kit Text Recognition. */
 @Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
 actual class OnDeviceOcrEngine actual constructor() {
     private val recognizer by lazy {

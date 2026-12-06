@@ -20,6 +20,15 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+/**
+ * Registry and execution implementation for specialized Koog worker agent tools.
+ *
+ * Provides type-safe wrappers for [RxAgentType.TRANSCRIPTION], [RxAgentType.ENTITY_PARSER],
+ * [RxAgentType.GENERIC_SUBSTITUTE], and [RxAgentType.SAFETY_AUDITOR].
+ *
+ * @property aiService Composite AI router for executing worker tools across cloud/on-device backends.
+ * @property jsonParser JSON serializer instance.
+ */
 class RxAgentTools(
     private val aiService: CompositeAiService,
     private val jsonParser: Json = Json { ignoreUnknownKeys = true; isLenient = true }

@@ -15,6 +15,14 @@ import com.snehonir.lipirx.resources.strategy_on_device_only_explanation
 import com.snehonir.lipirx.resources.strategy_on_device_only_name
 import org.jetbrains.compose.resources.StringResource
 
+/**
+ * On-device vs Cloud execution strategies for AI pipeline processing.
+ *
+ * @property id Identifier string.
+ * @property displayNameRes Localized strategy name string resource.
+ * @property descriptionRes Localized brief description string resource.
+ * @property explanationRes Localized detailed explanation string resource.
+ */
 enum class OnDeviceStrategy(
     val id: String,
     val displayNameRes: StringResource,

@@ -16,6 +16,14 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.io.encoding.Base64
 
+/**
+ * Handler registering and executing Model Context Protocol (MCP) tools remotely.
+ *
+ * @property rxAgentTools Specialized worker tools instance.
+ * @property repository Prescription repository instance.
+ * @property rxAgentEvaluator Evaluation harness runner instance.
+ * @property jsonParser JSON serializer instance.
+ */
 class McpToolHandler(
     private val rxAgentTools: RxAgentTools,
     private val repository: PrescriptionRepository,

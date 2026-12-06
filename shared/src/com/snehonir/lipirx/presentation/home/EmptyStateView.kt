@@ -63,6 +63,15 @@ import com.snehonir.lipirx.ui.theme.icons.CameraVectorIcon
 import com.snehonir.lipirx.ui.theme.icons.GalleryVectorIcon
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * View composable displaying empty state home capture view, animated paper illustration, and photo action buttons.
+ *
+ * @param onTakePhoto Callback launching camera capture.
+ * @param onChooseGallery Callback launching photo gallery picker.
+ * @param onHistoryClick Optional callback opening history screen.
+ * @param onOpenSettings Optional callback opening settings screen.
+ * @param onOpenAiStudio Alias callback opening settings screen.
+ */
 @Composable
 fun EmptyStateView(
     onTakePhoto: () -> Unit,

@@ -74,6 +74,20 @@ import com.snehonir.lipirx.ui.theme.icons.CameraVectorIcon
 import com.snehonir.lipirx.ui.theme.icons.GalleryVectorIcon
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * View composable displaying prescription image preview, strategy summary, and analysis launch controls.
+ *
+ * @param imageByteArray Prescription image bytes.
+ * @param errorMessage Optional error message string.
+ * @param isRetryableError True if the current error is retryable.
+ * @param agentConfigs Active per-agent AI assignment matrix.
+ * @param onZoom Callback opening fullscreen zoom dialog.
+ * @param onAnalyze Callback launching prescription scan pipeline.
+ * @param onRetake Callback retaking photo.
+ * @param onChange Callback changing selected image.
+ * @param onClear Callback clearing image selection.
+ * @param onOpenSettings Callback opening settings screen.
+ */
 @Composable
 fun ImagePreviewAndProcessView(
     imageByteArray: ByteArray,

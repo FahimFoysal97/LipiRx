@@ -1,5 +1,12 @@
 package com.snehonir.lipirx.domain.update
 
+/**
+ * Semantic Versioning model (major.minor.patch) supporting version string parsing and comparison.
+ *
+ * @property major Major version increment (breaking API/schema changes).
+ * @property minor Minor version increment (backwards-compatible feature additions).
+ * @property patch Patch version increment (backwards-compatible bug fixes).
+ */
 data class SemVer(
     val major: Int,
     val minor: Int,
@@ -13,6 +20,14 @@ data class SemVer(
     }
 
     companion object {
+        /**
+         * Parses a version string into a [SemVer] instance.
+         *
+         * Strips leading "v"/"V" prefixes and trailing build metadata before splitting digit components.
+         *
+         * @param versionString Version string (e.g. "v0.6.7", "1.2.0-beta").
+         * @return Parsed [SemVer] object.
+         */
         fun parse(versionString: String): SemVer {
             val clean = versionString.trim()
                 .removePrefix("v")

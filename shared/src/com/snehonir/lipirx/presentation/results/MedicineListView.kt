@@ -130,6 +130,28 @@ private const val COPIED_FEEDBACK_MS = 2_000L
 /** How long the undo bar stays after a review step. */
 private const val UNDO_VISIBLE_MS = 6_000L
 
+/**
+ * View composable rendering interactive medicine cards, compact/detailed filters, duplicate generic detection,
+ * live execution ticker, and pharmacist review sign-off controls.
+ *
+ * @param imageByteArray Prescription scan image bytes.
+ * @param medicines Extracted prescription medicine items.
+ * @param isSuspendedForApproval True if pipeline is suspended at the Pharmacist Approval Gate.
+ * @param approvalReason Rationale for pharmacist approval gate suspension.
+ * @param selectedHistoryItem Selected prescription history record if viewing historical scan.
+ * @param isLoading True if pipeline analysis is actively executing.
+ * @param progress Live pipeline progress state snapshot.
+ * @param errorMessage Optional error message string.
+ * @param onStopAnalysis Callback stopping running pipeline analysis.
+ * @param onZoom Callback opening fullscreen image preview dialog.
+ * @param onCopySummary Callback copying prescription summary to clipboard.
+ * @param onDone Callback completing scan session and clearing state.
+ * @param onRescan Callback re-triggering prescription analysis.
+ * @param onApproveAndConfirm Callback resuming execution after pharmacist sign-off.
+ * @param onUpdateMedicineItem Callback saving edited medicine item changes.
+ * @param onHistoryClick Callback navigating to scan history screen.
+ * @param onBackFromHistory Callback returning from history detail view.
+ */
 @Composable
 fun MedicineListView(
     imageByteArray: ByteArray?,

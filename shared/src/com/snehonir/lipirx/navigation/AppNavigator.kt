@@ -6,14 +6,22 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
 
+/**
+ * State-backed navigator managing back-stack state across Navigation 3 destinations.
+ *
+ * @param startDestination Initial root destination key.
+ */
 class AppNavigator(
     startDestination: AppNavKey = AppNavKey.Home
 ) {
+    /** Back-stack list of Navigation 3 destination keys. */
     val backStack: SnapshotStateList<AppNavKey> = mutableStateListOf(startDestination)
 
+    /** Currently active destination key at top of back-stack. */
     val currentKey: AppNavKey
         get() = backStack.lastOrNull() ?: AppNavKey.Home
 
+    /** True if back-stack contains popable child destinations. */
     val canGoBack: Boolean
         get() = backStack.size > 1
 

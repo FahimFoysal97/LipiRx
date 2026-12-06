@@ -27,6 +27,7 @@ data class CardReview(
     val needsAttention: Boolean get() = flagOpen || duplicateWith.isNotEmpty()
 }
 
+/** Enumeration of pharmacist review action types that can be undone. */
 enum class UndoKind { CHECKED_ONE, CHECKED_MANY, CONFIRMED, REVIEWED, UPDATED }
 
 /** One step that can be undone. Holds the review sets as they were before the step. */
@@ -125,6 +126,7 @@ class ReviewState(
     }
 }
 
+/** Saver implementation for persisting [ReviewState] across configuration changes and process death. */
 private val ReviewStateSaver: Saver<ReviewState, List<List<Int>>> = Saver(
     save = { listOf(it.checked.toList(), it.flags.toList(), it.dups.toList()) },
     restore = { ReviewState(it[0].toSet(), it[1].toSet(), it[2].toSet()) },

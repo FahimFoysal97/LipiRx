@@ -14,6 +14,9 @@ import com.snehonir.lipirx.common.AppConstants
 import com.snehonir.lipirx.navigation.AppNavKey
 import io.github.aakira.napier.Napier
 
+/**
+ * Main Activity hosting the root Compose Multiplatform UI hierarchy and handling launcher shortcuts/intents.
+ */
 class MainActivity : ComponentActivity() {
 
     private var currentNavKey by mutableStateOf<AppNavKey>(AppNavKey.Home)

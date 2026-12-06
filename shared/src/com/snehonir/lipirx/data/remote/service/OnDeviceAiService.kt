@@ -17,6 +17,14 @@ import io.github.aakira.napier.Napier
 import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.getString
 
+/**
+ * Edge on-device AI service executing Google ML Kit pre-OCR and LiteRT-LM (`.litertlm`) SLM inference.
+ *
+ * @property jsonParser JSON serializer instance.
+ * @property onDeviceEngine Edge LiteRT-LM inference engine with NPU/GPU/CPU hardware ladder.
+ * @property onDeviceOcrEngine Local Google ML Kit Text Recognition pre-pass engine.
+ * @property repository Prescription repository instance for reading SLM folder settings.
+ */
 class OnDeviceAiService(
     private val jsonParser: Json = Json { ignoreUnknownKeys = true; isLenient = true },
     private val onDeviceEngine: OnDeviceLlmEngine = OnDeviceLlmEngine(),

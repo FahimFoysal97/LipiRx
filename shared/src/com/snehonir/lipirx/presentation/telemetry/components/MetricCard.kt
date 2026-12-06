@@ -24,6 +24,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.snehonir.lipirx.ui.theme.Lipi
 
+/**
+ * Metric card composable rendering telemetry numerical metrics alongside canvas sparkline trends.
+ *
+ * @param title Metric label text string.
+ * @param value Metric value text string.
+ * @param modifier Composable layout modifier.
+ * @param valueColor Color of the value text.
+ * @param trend Sparkline trend numbers list.
+ */
 @Composable
 internal fun MetricCard(
     title: String,

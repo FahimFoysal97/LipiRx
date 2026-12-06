@@ -34,6 +34,13 @@ import com.snehonir.lipirx.resources.telemetry_empty_title
 import com.snehonir.lipirx.ui.theme.Lipi
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * Empty state composable for the AgentOps telemetry screen displayed when no trace records exist.
+ *
+ * @param innerPadding Content padding values.
+ * @param isLoading True if traces or benchmarks are currently running.
+ * @param onRunBenchmark Callback triggering sample evaluation benchmark test suite.
+ */
 @Composable
 internal fun TelemetryEmptyState(
     innerPadding: PaddingValues,

@@ -9,12 +9,33 @@ import kotlinx.serialization.json.Json
 
 import com.snehonir.lipirx.domain.model.OnDeviceStrategy
 
+/**
+ * Master Manager/Supervisor AI agent determining turn-by-turn tool dispatches.
+ *
+ * Evaluates current workspace state, past turn execution records, and prompt isolation directives to
+ * generate structured supervisor decisions ([SupervisorDecision]) or execute rule-based fallback paths.
+ *
+ * @property aiService Composite AI router service used for executing supervisor LLM prompts.
+ * @property jsonParser Lenient JSON parser configured for deserializing LLM decision outputs.
+ */
 class RxSupervisorAgent(
     private val aiService: CompositeAiService? = null,
     private val jsonParser: Json = Json { ignoreUnknownKeys = true; isLenient = true }
 ) {
     val agentName: String = SupervisorConstants.AGENT_NAME
 
+    /**
+     * Evaluates current workspace state and decides the next worker tool or pipeline action.
+     *
+     * @param state Snapshot of current workspace memory, items, turn count, and history.
+     * @param provider AI provider assigned to the supervisor agent.
+     * @param selectedModel Specific model name assigned to the supervisor agent.
+     * @param apiKey API key for authenticating cloud LLM calls.
+     * @param customUrl Custom endpoint URL for OpenAI-compatible endpoints (Ollama/vLLM).
+     * @param strategy On-device execution strategy ([OnDeviceStrategy]).
+     * @param allowParallel Whether parallel worker dispatches are permitted.
+     * @return [SupervisorDecision] containing the next tool, parallel agents list, reasoning, and approval state.
+     */
     suspend fun decideNextStep(
         state: SupervisorState,
         provider: AiProvider = AiProvider.Gemini,

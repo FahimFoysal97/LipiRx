@@ -3,6 +3,7 @@ package com.snehonir.lipirx.domain.mcp
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
+/** Model Context Protocol (MCP) JSON-RPC 2.0 request payload. */
 @Serializable
 data class McpRequest(
     val jsonrpc: String = "2.0",
@@ -11,6 +12,7 @@ data class McpRequest(
     val params: JsonElement? = null
 )
 
+/** Model Context Protocol (MCP) JSON-RPC 2.0 response payload. */
 @Serializable
 data class McpResponse(
     val jsonrpc: String = "2.0",

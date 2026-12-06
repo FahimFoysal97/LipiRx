@@ -3,6 +3,7 @@ package com.snehonir.lipirx.data.remote.dto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/** Data transfer object for single-pass/two-pass vision extraction responses. */
 @Serializable
 internal data class GeminiTwoPassResponse(
     val transcription: List<GeminiTranscriptionDto>? = emptyList(),

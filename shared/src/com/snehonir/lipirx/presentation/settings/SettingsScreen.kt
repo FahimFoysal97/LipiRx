@@ -5,6 +5,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import org.koin.compose.viewmodel.koinViewModel
 
+/**
+ * Screen composable displaying AI provider API keys, model dropdowns, per-agent AI assignment matrix, and updates.
+ *
+ * @param viewModel ViewModel instance managing provider settings state.
+ * @param onClose Callback closing settings view.
+ * @param onViewTelemetry Callback navigating to AgentOps telemetry dashboard.
+ */
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = koinViewModel(),

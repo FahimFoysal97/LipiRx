@@ -2,15 +2,34 @@ package com.snehonir.lipirx.domain.agent
 
 import com.snehonir.lipirx.domain.model.MedicineItem
 
+/**
+ * Execution finite state machine states for worker agent tools.
+ */
 enum class AgentFsmState {
+    /** Agent is idle and awaiting dispatch. */
     IDLE,
+    /** Agent execution has been requested by the supervisor. */
     REQUESTED,
+    /** Agent tool is actively executing on worker scope. */
     EXECUTING,
+    /** Agent completed execution and is queued for state merging. */
     WAITING_FOR_MERGE,
+    /** Agent results have been merged into master workspace memory. */
     MERGED,
+    /** Agent tool execution failed due to an exception or network error. */
     FAILED
 }
 
+/**
+ * Isolated mailbox snapshot encapsulating worker tool execution state and outputs.
+ *
+ * @property taskId Unique identifier for this task fork.
+ * @property agentType Specialized worker agent type.
+ * @property state Current finite state machine state.
+ * @property isolatedItemsSnapshot Read-only snapshot of workspace items at task dispatch time.
+ * @property resultItems Items produced or enriched by the worker agent tool.
+ * @property error Exception encountered during execution, if any.
+ */
 data class TaskForkMailbox(
     val taskId: String,
     val agentType: RxAgentType,
@@ -19,13 +38,31 @@ data class TaskForkMailbox(
     val resultItems: List<MedicineItem> = emptyList(),
     val error: Throwable? = null
 ) {
+    /** True if task results have been successfully merged. */
     val isCompleted: Boolean get() = state == AgentFsmState.MERGED
+
+    /** True if task execution failed or produced an unhandled exception. */
     val hasFailed: Boolean get() = state == AgentFsmState.FAILED || error != null
+
+    /** True if task is currently queued or executing. */
     val isExecuting: Boolean get() = state == AgentFsmState.EXECUTING || state == AgentFsmState.REQUESTED
 }
 
+/**
+ * Merges parallel or isolated worker tool outputs into master workspace memory.
+ *
+ * Preserves core dosage, quantity, frequency, and unit properties from base/transcription
+ * items while incorporating enriched generic compositions, brand substitutes, and safety audit flags.
+ */
 object TaskForkMerger {
 
+    /**
+     * Merges a map of worker agent outputs into the base list of workspace medicine items.
+     *
+     * @param baseItems Current master list of prescription medicine items.
+     * @param workerResultsMap Map of worker agent types to their respective extracted/enriched item outputs.
+     * @return Consolidated list of [MedicineItem] instances.
+     */
     fun mergeWorkerForks(
         baseItems: List<MedicineItem>,
         workerResultsMap: Map<RxAgentType, List<MedicineItem>>
@@ -84,6 +121,14 @@ object TaskForkMerger {
         return mergedBase + extraItems
     }
 
+    /**
+     * Convenience overload for merging parallel Generic Substitutes and Safety Auditor worker results.
+     *
+     * @param baseItems Current list of workspace medicine items.
+     * @param substitutesResult Output items from [RxAgentType.GENERIC_SUBSTITUTE].
+     * @param safetyResult Output items from [RxAgentType.SAFETY_AUDITOR].
+     * @return Consolidated list of [MedicineItem] instances.
+     */
     fun mergeWorkerForks(
         baseItems: List<MedicineItem>,
         substitutesResult: List<MedicineItem>?,

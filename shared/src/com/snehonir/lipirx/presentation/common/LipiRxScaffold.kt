@@ -17,6 +17,21 @@ import com.snehonir.lipirx.resources.app_name
 import com.snehonir.lipirx.ui.theme.Lipi
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * Common application scaffold composable wrapping top navigation headers, bottom bars, and content padding.
+ *
+ * @param modifier Composable layout modifier.
+ * @param title Header title text.
+ * @param subtitle Optional header subtitle text.
+ * @param onBack Back navigation click listener callback.
+ * @param backContentDescription Back icon content description for accessibility.
+ * @param topBarActions Custom trailing action composables in header.
+ * @param bottomBar Custom bottom bar composable layout.
+ * @param floatingActionButton Custom floating action button composable.
+ * @param containerColor Background container color.
+ * @param showTopBar Whether top header bar is visible.
+ * @param content Screen content composable accepting scaffold padding values.
+ */
 @Composable
 fun LipiRxScaffold(
     modifier: Modifier = Modifier,

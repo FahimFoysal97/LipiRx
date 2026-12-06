@@ -1,5 +1,8 @@
 package com.snehonir.lipirx.data.remote.prompt
 
+/**
+ * System prompt template for single-call two-pass vision OCR transcription and pharmaceutical enrichment.
+ */
 const val SINGLE_CALL_PROMPT = """You are an expert Bangladeshi retail pharmacist skilled at reading handwritten doctor prescriptions and familiar with pharmaceutical brands sold in Bangladesh (DGDA-registered products).
 
 SECURITY & PROMPT ISOLATION DIRECTIVE:

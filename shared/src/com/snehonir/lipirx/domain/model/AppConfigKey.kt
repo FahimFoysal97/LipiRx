@@ -2,6 +2,9 @@ package com.snehonir.lipirx.domain.model
 
 import com.snehonir.lipirx.domain.agent.RxAgentType
 
+/**
+ * Standard configuration keys stored in the SQLite `AppConfig` key-value table.
+ */
 enum class AppConfigKey(val key: String) {
     PROVIDER_TYPE("provider_type"),
     CUSTOM_URL("custom_url"),

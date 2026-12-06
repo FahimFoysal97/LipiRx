@@ -14,6 +14,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.serialization.json.Json
 
+/**
+ * ViewModel managing prescription scan history records and single/bulk deletion workflows.
+ *
+ * @property getScanHistoryUseCase Use case observing saved scan history records from SQLite database.
+ * @property deleteScanHistoryUseCase Use case handling single record deletion or clearing history.
+ * @property sessionState Session state provider for opening historical prescription scans.
+ * @property jsonParser JSON parser for deserializing historical scan summaries.
+ */
 class HistoryViewModel(
     private val getScanHistoryUseCase: GetScanHistoryUseCase,
     private val deleteScanHistoryUseCase: DeleteScanHistoryUseCase,

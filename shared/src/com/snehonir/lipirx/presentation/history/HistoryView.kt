@@ -61,6 +61,15 @@ import com.snehonir.lipirx.ui.theme.Lipi
 import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * View composable rendering saved prescription scan history list, item cards, and deletion dialogs.
+ *
+ * @param historyList Saved prescription history records list.
+ * @param onClose Callback closing history view.
+ * @param onSelectRecord Callback selecting historical record for inspection.
+ * @param onDeleteRecord Callback deleting specific scan record by ID.
+ * @param onClearAllHistory Callback clearing all scan records.
+ */
 @Composable
 fun HistoryView(
     historyList: List<PrescriptionHistoryEntity>,

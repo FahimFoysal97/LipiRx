@@ -28,6 +28,11 @@ import com.snehonir.lipirx.domain.usecase.FetchAvailableModelsUseCase
 import com.snehonir.lipirx.domain.usecase.FormatMedicineSummaryUseCase
 import com.snehonir.lipirx.domain.usecase.GetAgentConfigsUseCase
 import com.snehonir.lipirx.domain.usecase.GetProviderConfigUseCase
+
+/**
+ * Shared Koin 4.x dependency injection modules configuring network clients, Room DAOs,
+ * multi-provider AI services, Koog Supervisor Engine, use cases, and feature ViewModels.
+ */
 import com.snehonir.lipirx.domain.usecase.GetScanHistoryUseCase
 import com.snehonir.lipirx.domain.usecase.LaunchPrescriptionPipelineUseCase
 import com.snehonir.lipirx.domain.usecase.ManageMcpServerUseCase

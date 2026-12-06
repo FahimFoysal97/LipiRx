@@ -70,6 +70,13 @@ import com.snehonir.lipirx.resources.title_edit_medicine
 import com.snehonir.lipirx.ui.theme.Lipi
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * Interactive modal dialog for editing brand names, generic compositions, strengths, dosage schedules, and quantities.
+ *
+ * @param item Target medicine item being edited.
+ * @param onDismiss Callback dismissing the dialog without saving.
+ * @param onSave Callback saving updated medicine item changes.
+ */
 @Composable
 fun EditMedicineDialog(
     item: MedicineItem,

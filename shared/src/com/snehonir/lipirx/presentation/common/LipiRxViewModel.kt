@@ -14,6 +14,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/**
+ * Abstract base [ViewModel] providing type-safe immutable UI state management and safe coroutine launching.
+ *
+ * @param State UI state data class type.
+ * @param initialState Initial UI state snapshot.
+ */
 abstract class LipiRxViewModel<State>(
     initialState: State
 ) : ViewModel() {

@@ -6,6 +6,9 @@ import com.snehonir.lipirx.domain.model.MedicineItem
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
+/**
+ * Immutable UI state snapshot for scan results and review screen.
+ */
 data class ScanResultsUiState(
     val imageByteArray: ByteArray? = null,
     val medicines: ImmutableList<MedicineItem> = persistentListOf(),

@@ -14,6 +14,12 @@ import com.snehonir.lipirx.ui.SystemBarAppearance
 
 private const val THEME_TRANSITION_MILLIS = 280
 
+/**
+ * Root theme wrapper animating theme transitions and serving 22 custom design tokens via [Lipi].
+ *
+ * @param themeMode Selected application theme mode ([ThemeMode.SYSTEM], [ThemeMode.LIGHT], [ThemeMode.DARK]).
+ * @param content Screen composable content tree.
+ */
 @Composable
 fun LipiRxTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,

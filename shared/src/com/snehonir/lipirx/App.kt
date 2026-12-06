@@ -44,6 +44,12 @@ import org.koin.compose.koinInject
 
 private const val TAG = "LipiRxApp"
 
+/**
+ * Root Compose Multiplatform application entry point rendering Navigation 3 feature destinations,
+ * lifecycle event observers, and in-app self-updater dialogs.
+ *
+ * @param initialNavKey Starting destination key for Navigation 3 router.
+ */
 @Composable
 @Preview
 fun App(

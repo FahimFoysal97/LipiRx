@@ -14,6 +14,9 @@ import com.snehonir.lipirx.data.local.entity.DispensedHistoryEntity
 import com.snehonir.lipirx.data.local.entity.PrescriptionHistoryEntity
 import com.snehonir.lipirx.data.local.entity.ProviderConfigEntity
 
+/**
+ * Room 3 KMP SQLite database definition for local persistence.
+ */
 @Database(
     entities = [
         PrescriptionHistoryEntity::class,
@@ -27,12 +30,20 @@ import com.snehonir.lipirx.data.local.entity.ProviderConfigEntity
 )
 @ConstructedBy(LipiRxRoomDatabaseConstructor::class)
 abstract class LipiRxRoomDatabase : RoomDatabase() {
+    /** Data access object for prescription scan history. */
     abstract fun prescriptionHistoryDao(): PrescriptionHistoryDao
+
+    /** Data access object for app configuration settings. */
     abstract fun appConfigDao(): AppConfigDao
+
+    /** Data access object for dispensed medicine history. */
     abstract fun dispensedHistoryDao(): DispensedHistoryDao
+
+    /** Data access object for AgentOps forensic execution traces. */
     abstract fun agentExecutionTraceDao(): AgentExecutionTraceDao
 }
 
+/** Expect object for Room 3 database constructor initialization. */
 @Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
 expect object LipiRxRoomDatabaseConstructor : RoomDatabaseConstructor<LipiRxRoomDatabase> {
     override fun initialize(): LipiRxRoomDatabase

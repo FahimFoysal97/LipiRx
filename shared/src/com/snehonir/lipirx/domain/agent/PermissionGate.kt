@@ -4,14 +4,43 @@ import com.snehonir.lipirx.common.AppConstants
 import com.snehonir.lipirx.domain.model.ConfidenceLevel
 import com.snehonir.lipirx.domain.model.MedicineItem
 
+/**
+ * Represents policy gate decisions evaluated prior to agent tool dispatches and pipeline completion.
+ */
 sealed interface PolicyDecision {
+    /** Indicates execution is permitted to proceed without intervention. */
     data object Allow : PolicyDecision
+
+    /**
+     * Indicates execution must suspend for active pharmacist review and sign-off.
+     *
+     * @property reason Clinical or system policy rationale explaining why approval is required.
+     */
     data class RequirePharmacistApproval(val reason: String) : PolicyDecision
+
+    /**
+     * Indicates execution is denied due to an invalid state or invariant violation.
+     *
+     * @property violationMessage Detailed explanation of the policy violation.
+     */
     data class Deny(val violationMessage: String) : PolicyDecision
 }
 
+/**
+ * Declarative permission engine evaluating execution safety bounds, retry caps,
+ * turn limits, and clinical sign-off preconditions across the multi-agent pipeline.
+ */
 object PermissionGate {
 
+    /**
+     * Evaluates policy rules before dispatching a worker agent tool.
+     *
+     * @param agentType Target worker agent to execute.
+     * @param items Current prescription items in workspace memory.
+     * @param attemptCount Previous execution attempts performed by this agent type.
+     * @param turnCount Current supervisor turn number.
+     * @return [PolicyDecision] indicating whether execution is allowed or suspended for pharmacist sign-off.
+     */
     fun evaluateToolExecution(
         agentType: RxAgentType,
         items: List<MedicineItem>,
@@ -36,6 +65,12 @@ object PermissionGate {
         return PolicyDecision.Allow
     }
 
+    /**
+     * Evaluates policy rules prior to completing a scan session.
+     *
+     * @param items Final list of extracted medicine items in workspace memory.
+     * @return [PolicyDecision] confirming completion ([PolicyDecision.Allow]), suspending for review ([PolicyDecision.RequirePharmacistApproval]), or denying completion ([PolicyDecision.Deny]).
+     */
     fun evaluateFinishCondition(items: List<MedicineItem>): PolicyDecision {
         if (items.isEmpty()) {
             return PolicyDecision.Deny("Cannot finish scan session with zero extracted items.")

@@ -2,11 +2,13 @@ package com.snehonir.lipirx.data.remote.dto
 
 import kotlinx.serialization.Serializable
 
+/** Data transfer object for Gemini model listing responses. */
 @Serializable
 internal data class GeminiModelsResponse(
     val models: List<ModelInfoDto>? = null
 )
 
+/** Data transfer object for Gemini generateContent request payloads. */
 @Serializable
 internal data class GeminiRequest(
     val contents: List<Content>,

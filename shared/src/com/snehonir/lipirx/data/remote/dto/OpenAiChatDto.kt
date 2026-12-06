@@ -3,6 +3,7 @@ package com.snehonir.lipirx.data.remote.dto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/** Data transfer object for OpenAI chat completions request payloads. */
 @Serializable
 internal data class OpenAiChatRequest(
     val model: String,

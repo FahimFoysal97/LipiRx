@@ -280,7 +280,13 @@ fun AnalysisHeader(
     }
 }
 
-/** One-line supervisor status: who it is, which turn, and what it decided. */
+/**
+ * Displays a single-line status summary for the Supervisor Manager Agent.
+ *
+ * @param progress Current multi-agent pipeline execution state and progress snapshot.
+ * @param showFeed Whether to render the live activity feed ticker below reasoning text.
+ * @param reduceMotion Whether UI animations are reduced according to system accessibility preferences.
+ */
 @Composable
 private fun SupervisorLine(progress: PipelineProgress, showFeed: Boolean, reduceMotion: Boolean) {
     val runningNames = progress.running.map { stringResource(rowLabelRes(it)) }
@@ -408,7 +414,11 @@ private fun LiveFeedLine(entry: FeedEntry?, reduceMotion: Boolean) {
     }
 }
 
-/** Right side of the header once the run is over: how many medicines still need a look, or "Clear". */
+/**
+ * Renders the status pill badge displaying unverified item count or clear sign-off indicator.
+ *
+ * @param openCount Number of medicine items currently requiring active pharmacist review.
+ */
 @Composable
 private fun ResultPill(openCount: Int) {
     val open = openCount > 0
@@ -438,9 +448,13 @@ private fun ResultPill(openCount: Int) {
 }
 
 /**
- * Read -> Match -> [Generics | Safety]. The two parallel agents sit in one dashed bracket and the
- * Match agent connects into the bracket, so the fork is visible. The bracket's dashes only show
- * while both run together; afterward it stays as a faint solid outline so the link remains.
+ * Renders the 4-agent execution pipeline workflow strip.
+ *
+ * Displays Transcription and Entity Parser sequentially, while Generic Substitutes and
+ * Safety Auditor worker agents are grouped inside a dashed bracket during parallel execution.
+ *
+ * @param progress Current multi-agent pipeline progress snapshot.
+ * @param reduceMotion Whether UI animations are reduced according to accessibility settings.
  */
 @Composable
 private fun PipelineStrip(progress: PipelineProgress, reduceMotion: Boolean) {
@@ -500,6 +514,14 @@ private fun PipelineStrip(progress: PipelineProgress, reduceMotion: Boolean) {
     }
 }
 
+/**
+ * Renders an individual worker agent node icon and localized label within the pipeline strip.
+ *
+ * @param agent Target worker agent type.
+ * @param status Current execution state of the worker agent.
+ * @param reduceMotion Whether motion animations should be minimized.
+ * @param modifier Composable layout modifier.
+ */
 @Composable
 private fun StripNode(
     agent: RxAgentType,

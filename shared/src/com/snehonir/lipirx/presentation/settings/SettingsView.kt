@@ -214,6 +214,9 @@ import kotlin.time.Duration.Companion.milliseconds
 private const val SEARCH_THRESHOLD = 8
 private const val SUCCESS_BANNER_MS = 4_000L
 
+/**
+ * View composable displaying provider settings, API key fields, per-agent AI assignment matrix, theme toggle, and update checker.
+ */
 @Composable
 fun SettingsView(
     selectedModel: String,

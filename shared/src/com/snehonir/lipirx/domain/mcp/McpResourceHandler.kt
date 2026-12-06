@@ -6,6 +6,9 @@ import io.github.aakira.napier.Napier
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
+/**
+ * Data transfer object for prescription scan history MCP resource items.
+ */
 @Serializable
 data class McpScanHistoryItemDto(
     val id: Long,
@@ -14,6 +17,9 @@ data class McpScanHistoryItemDto(
     val summary: String
 )
 
+/**
+ * Data transfer object for AI provider configuration MCP resource items.
+ */
 @Serializable
 data class McpProviderConfigItemDto(
     val providerType: String,
@@ -22,10 +28,19 @@ data class McpProviderConfigItemDto(
     val modelName: String
 )
 
+/**
+ * Handler serving Model Context Protocol (MCP) resources from local Room storage.
+ *
+ * @property repository Prescription repository instance.
+ * @property jsonParser JSON serializer for resource payloads.
+ */
 class McpResourceHandler(
     private val repository: PrescriptionRepository,
     private val jsonParser: Json = Json { ignoreUnknownKeys = true; prettyPrint = true }
 ) {
+    /**
+     * Lists available MCP resources exposed by the application.
+     */
     fun listResources(): List<McpResource> {
         return listOf(
             McpResource(

@@ -3,11 +3,19 @@ package com.snehonir.lipirx.domain.agent
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 
+/** Exception thrown when AI provider rate limits or quotas are exceeded (HTTP 429). */
 class AiRateLimitException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/** Exception thrown when AI provider API key authentication fails (HTTP 401/403). */
 class AiAuthenticationException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/** Exception thrown when internet or host DNS resolution is unavailable. */
 class NetworkUnavailableException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/** Exception thrown when target AI model or backend server is overloaded (HTTP 503/529). */
 class AiModelOverloadedException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
+/** Returns true if this throwable or its cause chain represents coroutine cancellation. */
 fun Throwable.isCancellation(): Boolean {
     var cause: Throwable? = this
     while (cause != null) {

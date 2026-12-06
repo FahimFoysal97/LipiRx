@@ -57,6 +57,12 @@ private fun UpdateState.heroKind() = when (this) {
     else -> HeroKind.Checking
 }
 
+/**
+ * Custom canvas-drawn hero illustration composable for update dialog states.
+ *
+ * @param state Current update state ([UpdateState]).
+ * @param modifier Composable layout modifier.
+ */
 @Composable
 fun UpdateHeroIcon(state: UpdateState, modifier: Modifier = Modifier) {
     val kind = state.heroKind()

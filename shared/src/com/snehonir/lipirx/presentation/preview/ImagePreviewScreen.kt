@@ -7,6 +7,15 @@ import androidx.compose.runtime.getValue
 import com.snehonir.lipirx.presentation.common.rememberImagePicker
 import org.koin.compose.viewmodel.koinViewModel
 
+/**
+ * Screen composable displaying prescription image preview, strategy selection, and analysis pipeline launch controls.
+ *
+ * @param viewModel ViewModel instance managing image preview state.
+ * @param onOpenSettings Callback opening Settings screen.
+ * @param onZoom Callback opening zoom dialog.
+ * @param onStartAnalysis Callback launching prescription scan pipeline.
+ * @param onClear Callback clearing active image preview.
+ */
 @Composable
 fun ImagePreviewScreen(
     viewModel: ImagePreviewViewModel = koinViewModel(),

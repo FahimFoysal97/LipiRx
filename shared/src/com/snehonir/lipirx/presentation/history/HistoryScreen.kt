@@ -7,6 +7,13 @@ import androidx.compose.runtime.getValue
 import com.snehonir.lipirx.data.local.entity.PrescriptionHistoryEntity
 import org.koin.compose.viewmodel.koinViewModel
 
+/**
+ * Screen composable displaying prescription scan history, detail opening, and record deletion.
+ *
+ * @param viewModel History ViewModel instance managing SQLite history flows.
+ * @param onClose Callback closing history view.
+ * @param onSelectRecord Callback when a historical prescription record is selected.
+ */
 @Composable
 fun HistoryScreen(
     viewModel: HistoryViewModel = koinViewModel(),

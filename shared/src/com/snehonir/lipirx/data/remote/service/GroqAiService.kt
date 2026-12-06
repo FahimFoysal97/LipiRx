@@ -7,6 +7,13 @@ import com.snehonir.lipirx.domain.model.AiProvider
 import io.ktor.client.HttpClient
 import kotlinx.serialization.json.Json
 
+/**
+ * Service implementation executing Groq OpenAI-compatible REST API requests.
+ *
+ * @property httpClient Ktor HTTP client instance.
+ * @property defaultApiKey Default fallback Groq API key.
+ * @property jsonParser JSON serializer instance.
+ */
 class GroqAiService(
     httpClient: HttpClient,
     defaultApiKey: String = "",

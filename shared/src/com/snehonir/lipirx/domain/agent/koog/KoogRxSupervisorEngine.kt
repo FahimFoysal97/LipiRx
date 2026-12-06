@@ -36,12 +36,33 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import org.jetbrains.compose.resources.getString
 
+/**
+ * Orchestrates multi-agent prescription transcription, parsing, substitute discovery, and safety auditing.
+ *
+ * Coordinates turn-by-turn execution with [RxSupervisorAgent], enforces permission policies via [PermissionGate],
+ * and merges parallel worker tool outputs via [TaskForkMerger].
+ *
+ * @property rxSupervisorAgent Master Manager/Supervisor agent evaluating state and deciding next steps.
+ * @property rxAgentTools Specialized worker tools for OCR, parsing, generic substitutes, and safety audit.
+ * @property repository Prescription repository for persisting AgentOps traces and AI provider configurations.
+ * @property selfHealingExecutor Self-healing wrapper intercepting JSON serialization failures during tool execution.
+ */
 class KoogRxSupervisorEngine(
     private val rxSupervisorAgent: RxSupervisorAgent,
     private val rxAgentTools: RxAgentTools,
     private val repository: PrescriptionRepository,
     private val selfHealingExecutor: SelfHealingAgentExecutor = SelfHealingAgentExecutor()
 ) {
+    /**
+     * Runs the supervisor-driven orchestration loop until processing completes or suspends for pharmacist review.
+     *
+     * @param input Prescription image and provider execution credentials.
+     * @param initialItems Pre-populated workspace medicine items, if re-running or extending a session.
+     * @param agentConfigs Per-agent AI provider and model assignment matrix.
+     * @param onProgress Callback invoked with agent progress updates and supervisor reasoning text.
+     * @param onEvent Callback emitting real-time pipeline state events ([PipelineEvent]).
+     * @return [Result] containing [OrchestrationResult] on success or an exception on unrecoverable failure.
+     */
     suspend fun runOrchestration(
         input: TranscriptionInput,
         initialItems: List<MedicineItem> = emptyList(),

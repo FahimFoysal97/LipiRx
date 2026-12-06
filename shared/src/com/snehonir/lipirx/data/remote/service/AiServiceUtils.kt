@@ -4,6 +4,9 @@ import com.snehonir.lipirx.data.remote.dto.GeminiEnrichmentDto
 import com.snehonir.lipirx.data.remote.dto.GeminiTranscriptionDto
 import com.snehonir.lipirx.domain.model.MedicineItem
 
+/**
+ * Utility functions for cleaning LLM JSON string outputs and converting DTO payloads to domain models.
+ */
 internal object AiServiceUtils {
 
     /**

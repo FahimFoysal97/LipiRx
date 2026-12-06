@@ -49,6 +49,16 @@ import com.snehonir.lipirx.resources.header_history
 import com.snehonir.lipirx.ui.theme.Lipi
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * Top app bar composable displaying navigation back action, screen title, subtitle, and trailing action composables.
+ *
+ * @param modifier Composable layout modifier.
+ * @param onBack Back button click listener callback, or null if root destination.
+ * @param backContentDescription Back icon content description for accessibility.
+ * @param title Header title text string.
+ * @param subtitle Optional subtitle text string.
+ * @param trailing Trailing action composable slot.
+ */
 @Composable
 fun AppHeader(
     modifier: Modifier = Modifier,

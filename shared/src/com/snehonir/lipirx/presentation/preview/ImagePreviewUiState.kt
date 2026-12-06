@@ -5,6 +5,14 @@ import com.snehonir.lipirx.domain.agent.RxAgentType
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 
+/**
+ * Immutable UI state snapshot for image preview and process screen.
+ *
+ * @property imageByteArray Selected prescription image bytes.
+ * @property agentConfigs Active per-agent AI assignment matrix.
+ * @property errorMessage Optional error message string.
+ * @property isRetryableError True if error is retryable.
+ */
 data class ImagePreviewUiState(
     val imageByteArray: ByteArray? = null,
     val agentConfigs: ImmutableMap<RxAgentType, AgentConfig> = persistentMapOf(),

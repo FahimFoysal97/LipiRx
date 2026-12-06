@@ -2,6 +2,7 @@ package com.snehonir.lipirx.domain.agent.koog.dto
 
 import kotlinx.serialization.Serializable
 
+/** Internal DTO for deserializing Safety Auditor worker tool outputs. */
 @Serializable
 internal data class SafetyAuditDto(
     val id: Int? = null,

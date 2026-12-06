@@ -5,12 +5,22 @@ import kotlinx.serialization.SerializationException
 
 /**
  * Executes agent tool actions with an autonomous self-healing retry loop.
- * Catching serialization and schema failures, constructing targeted
- * repair prompts, and retrying up to [maxRetries] times.
+ *
+ * Intercepts JSON serialization, decoding, and schema validation failures, constructs
+ * targeted correction prompts containing specific line errors, and retries execution up to [maxRetries] times.
+ *
+ * @property maxRetries Maximum retry attempts permitted per execution turn.
  */
 class SelfHealingAgentExecutor(
     private val maxRetries: Int = 2
 ) {
+    /**
+     * Executes a tool action with self-healing retries upon serialization or schema formatting failures.
+     *
+     * @param agentName Name of the worker agent tool.
+     * @param action Suspend block executing tool logic, receiving repair prompt text.
+     * @return [Result] containing successful output or final exception if retries are exhausted.
+     */
     suspend fun <T> executeWithSelfHealing(
         agentName: String,
         action: suspend (repairPrompt: String) -> Result<T>
@@ -69,6 +79,9 @@ class SelfHealingAgentExecutor(
         )
     }
 
+    /**
+     * Builds a targeted schema repair prompt instructing the model to fix JSON formatting errors.
+     */
     private fun buildRepairPrompt(error: Throwable, attempt: Int): String {
         return when (error) {
             is SerializationException -> {

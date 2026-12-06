@@ -2,6 +2,7 @@ package com.snehonir.lipirx.domain.agent
 
 import com.snehonir.lipirx.domain.model.MedicineItem
 
+/** Snapshot container representing current supervisor manager state across execution turns. */
 data class SupervisorState(
     val input: TranscriptionInput,
     val items: List<MedicineItem> = emptyList(),

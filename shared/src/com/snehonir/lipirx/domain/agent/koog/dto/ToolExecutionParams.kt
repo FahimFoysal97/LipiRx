@@ -3,6 +3,9 @@ package com.snehonir.lipirx.domain.agent.koog.dto
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
+/**
+ * Execution parameters passed to worker agent tools during supervisor orchestration turns.
+ */
 @Serializable
 data class ToolExecutionParams(
     val provider: String = "gemini",

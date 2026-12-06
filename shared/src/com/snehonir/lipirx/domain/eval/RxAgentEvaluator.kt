@@ -6,9 +6,24 @@ import com.snehonir.lipirx.domain.agent.koog.KoogRxSupervisorEngine
 import com.snehonir.lipirx.domain.model.MedicineItem
 import io.github.aakira.napier.Napier
 
+/**
+ * On-device multi-agent evaluation harness testing accuracy, turn efficiency, and latency.
+ *
+ * Runs the [KoogRxSupervisorEngine] against golden benchmark test cases ([RxEvalTestCase])
+ * to detect accuracy regressions prior to model updates or provider prompt changes.
+ *
+ * @property supervisorEngine Multi-agent supervisor manager engine instance.
+ */
 class RxAgentEvaluator(
     private val supervisorEngine: KoogRxSupervisorEngine
 ) {
+    /**
+     * Executes the automated evaluation suite across golden benchmark test cases.
+     *
+     * @param testCases List of golden test cases to execute. Defaults to [RxGoldenDataset.testSuites].
+     * @param flow Telemetry diagnostic flow identifier.
+     * @return [EvalSummaryReport] aggregated accuracy percentage and latency metrics report.
+     */
     suspend fun runEvaluationSuite(
         testCases: List<RxEvalTestCase> = RxGoldenDataset.testSuites,
         flow: String = "App -> RxAgentEvaluator.runEvaluationSuite"

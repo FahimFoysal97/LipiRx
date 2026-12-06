@@ -92,6 +92,13 @@ private data class ClaudeModelItem(
     @SerialName("display_name") val displayName: String? = null
 )
 
+/**
+ * Service implementation executing Anthropic Claude Messages Vision REST API requests.
+ *
+ * @property httpClient Ktor HTTP client instance.
+ * @property defaultApiKey Default fallback Claude API key.
+ * @property jsonParser JSON serializer instance.
+ */
 class ClaudeAiService(
     private val httpClient: HttpClient,
     private val defaultApiKey: String = "",

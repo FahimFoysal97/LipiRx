@@ -9,6 +9,9 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 
+/**
+ * Immutable UI state snapshot for settings and provider configuration view.
+ */
 data class SettingsUiState(
     val selectedModel: String = "",
     val provider: AiProvider = AiProvider.Gemini,

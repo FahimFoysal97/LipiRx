@@ -12,6 +12,13 @@ import com.snehonir.lipirx.resources.error_please_select_image
 import kotlinx.collections.immutable.toImmutableMap
 import org.jetbrains.compose.resources.getString
 
+/**
+ * ViewModel managing image selection, image compression, and pipeline execution triggers for the image preview screen.
+ *
+ * @property sessionState Active prescription scan session state container.
+ * @property getAgentConfigsUseCase Use case retrieving per-agent AI model configurations.
+ * @property launchPrescriptionPipelineUseCase Use case initiating prescription analysis.
+ */
 class ImagePreviewViewModel(
     private val sessionState: PrescriptionSessionState,
     private val getAgentConfigsUseCase: GetAgentConfigsUseCase,

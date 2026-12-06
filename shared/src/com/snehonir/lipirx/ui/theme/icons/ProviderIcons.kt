@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
+/** Vector icon definitions for Gemini, OpenAI, Claude, Groq, and LiteRT-LM brand logos. */
 val SparkleVectorIcon: ImageVector = ImageVector.Builder(
     name = "GeminiSparkle",
     defaultWidth = 24.dp,

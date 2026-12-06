@@ -4,6 +4,9 @@ import com.snehonir.lipirx.domain.agent.TranscriptionInput
 import com.snehonir.lipirx.domain.model.AiProvider
 import com.snehonir.lipirx.domain.model.MedicineItem
 
+/**
+ * Built-in golden dataset containing benchmark test cases for multi-agent accuracy regression testing.
+ */
 object RxGoldenDataset {
 
     val testSuites: List<RxEvalTestCase> = listOf(

@@ -18,6 +18,13 @@ import io.ktor.http.contentType
 import kotlinx.serialization.json.Json
 import kotlin.io.encoding.Base64
 
+/**
+ * Service implementation executing Google Gemini Vision REST API calls.
+ *
+ * @property httpClient Ktor HTTP client instance.
+ * @property defaultApiKey Default fallback Gemini API key.
+ * @property jsonParser JSON serializer instance.
+ */
 class GeminiAiService(
     private val httpClient: HttpClient,
     private val defaultApiKey: String = "",

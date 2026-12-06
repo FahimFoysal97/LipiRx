@@ -1,5 +1,8 @@
 package com.snehonir.lipirx.common
 
+/**
+ * System-wide constants for database, network endpoints, file extensions, and timeout parameters.
+ */
 object AppConstants {
     const val DATABASE_NAME = "lipirx.db"
 

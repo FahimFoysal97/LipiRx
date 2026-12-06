@@ -24,16 +24,34 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.getString
 
+/**
+ * Parameters for executing prescription image processing.
+ *
+ * @property input Prescription image bytes and AI provider configuration inputs.
+ * @property agentConfigs Per-agent AI provider/model assignment matrix.
+ * @property onEvent Callback for streaming real-time pipeline execution events ([PipelineEvent]).
+ */
 data class ProcessPrescriptionParams(
     val input: TranscriptionInput,
     val agentConfigs: Map<RxAgentType, AgentConfig> = emptyMap(),
     val onEvent: (PipelineEvent) -> Unit = {}
 )
 
+/**
+ * Use case delegating prescription image analysis to [KoogRxSupervisorEngine].
+ *
+ * @property koogSupervisorEngine Multi-agent supervisor manager engine.
+ */
 class ProcessPrescriptionUseCase(
     private val koogSupervisorEngine: KoogRxSupervisorEngine
 ) : LipiRxSuspendUseCase<ProcessPrescriptionParams, OrchestrationResult> {
 
+    /**
+     * Executes multi-agent prescription analysis.
+     *
+     * @param params Execution parameters including image input and event callbacks.
+     * @return [Result] containing [OrchestrationResult] on success.
+     */
     override suspend fun invoke(params: ProcessPrescriptionParams): Result<OrchestrationResult> {
         return koogSupervisorEngine.runOrchestration(
             input = params.input,
@@ -43,6 +61,14 @@ class ProcessPrescriptionUseCase(
     }
 }
 
+/**
+ * Parameters for launching the prescription processing pipeline.
+ *
+ * @property imageByteArray Compressed prescription image byte array.
+ * @property flow Diagnostic telemetry flow tag.
+ * @property tag Logging tag for debugging.
+ * @property onStarted Callback indicating whether pipeline execution successfully started.
+ */
 data class LaunchPipelineParams(
     val imageByteArray: ByteArray,
     val flow: String = "LaunchPrescriptionPipelineUseCase",

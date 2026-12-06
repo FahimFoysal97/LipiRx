@@ -2,6 +2,7 @@ package com.snehonir.lipirx.domain.agent.koog.dto
 
 import kotlinx.serialization.Serializable
 
+/** Internal DTO for deserializing Entity Parser worker tool outputs. */
 @Serializable
 internal data class ParsedEntityDto(
     val id: Int? = null,

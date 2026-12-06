@@ -10,6 +10,9 @@ import com.snehonir.lipirx.ui.theme.icons.OnDeviceVectorIcon
 import com.snehonir.lipirx.ui.theme.icons.OpenAiVectorIcon
 import com.snehonir.lipirx.ui.theme.icons.SparkleVectorIcon
 
+/**
+ * Sealed interface representing supported cloud and on-device AI backend providers.
+ */
 sealed interface AiProvider {
     val id: String
     val displayName: String

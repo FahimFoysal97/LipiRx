@@ -8,8 +8,18 @@ import com.snehonir.lipirx.domain.repository.PrescriptionRepository
 import kotlinx.coroutines.flow.Flow
 
 // ── Query Scan History ────────────────────────────────────────────────────────
+/**
+ * Parameters for querying scan history records.
+ *
+ * @property flow Diagnostic telemetry flow tag.
+ */
 data class GetHistoryParams(val flow: String = "")
 
+/**
+ * Use case for querying or observing saved prescription scan history from local SQLite storage.
+ *
+ * @property repository Prescription repository interface.
+ */
 class GetScanHistoryUseCase(
     private val repository: PrescriptionRepository
 ) : LipiRxSuspendUseCase<GetHistoryParams, List<PrescriptionHistoryEntity>> {
@@ -20,12 +30,25 @@ class GetScanHistoryUseCase(
         }
     }
 
+    /**
+     * Observes real-time updates to prescription scan history.
+     *
+     * @param flow Diagnostic telemetry flow tag.
+     * @return [Flow] emitting updated lists of [PrescriptionHistoryEntity].
+     */
     fun observe(flow: String = ""): Flow<List<PrescriptionHistoryEntity>> {
         return repository.getHistoryFlow(flow)
     }
 }
 
-// ── Save Scan Summary & Dispensed Records ────────────────────────────────────
+/**
+ * Parameters for persisting scan summaries and dispensed medicine records.
+ *
+ * @property summaryText Serialized prescription JSON or summary text.
+ * @property timestampMillis Epoch timestamp in milliseconds.
+ * @property medicines Extracted list of medicine items.
+ * @property flow Diagnostic telemetry flow tag.
+ */
 data class SaveScanSummaryParams(
     val summaryText: String,
     val timestampMillis: Long = 0L,
@@ -33,6 +56,11 @@ data class SaveScanSummaryParams(
     val flow: String = ""
 )
 
+/**
+ * Use case for saving prescription scan summaries and medicine records to local SQLite storage.
+ *
+ * @property repository Prescription repository interface.
+ */
 class SaveScanSummaryUseCase(
     private val repository: PrescriptionRepository
 ) : LipiRxSuspendUseCase<SaveScanSummaryParams, Unit> {
@@ -49,13 +77,24 @@ class SaveScanSummaryUseCase(
     }
 }
 
-// ── Delete History Records ───────────────────────────────────────────────────
+/**
+ * Parameters for deleting individual scan records or clearing history.
+ *
+ * @property recordId Specific ID of the record to delete, if applicable.
+ * @property clearAll Whether to delete all scan history records.
+ * @property flow Diagnostic telemetry flow tag.
+ */
 data class DeleteHistoryParams(
     val recordId: Long? = null,
     val clearAll: Boolean = false,
     val flow: String = ""
 )
 
+/**
+ * Use case for deleting scan history records from local SQLite database.
+ *
+ * @property repository Prescription repository interface.
+ */
 class DeleteScanHistoryUseCase(
     private val repository: PrescriptionRepository
 ) : LipiRxSuspendUseCase<DeleteHistoryParams, Unit> {
@@ -71,7 +110,9 @@ class DeleteScanHistoryUseCase(
     }
 }
 
-// ── Format Summary for Clipboard ─────────────────────────────────────────────
+/**
+ * Pure use case formatting a list of [MedicineItem] instances into a copyable plain text clipboard summary.
+ */
 class FormatMedicineSummaryUseCase : LipiRxUseCase<List<MedicineItem>, String> {
     override fun invoke(params: List<MedicineItem>): String {
         if (params.isEmpty()) return ""

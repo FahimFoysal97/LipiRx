@@ -18,6 +18,11 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
+/**
+ * Room 3 KMP implementation of [PrescriptionRepository] dispatching database calls safely on [Dispatchers.IO].
+ *
+ * @property database Instantiated [LipiRxRoomDatabase] database instance.
+ */
 class LipiRxRoomRepository(
     private val database: LipiRxRoomDatabase
 ) : PrescriptionRepository {

@@ -20,6 +20,14 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration.Companion.milliseconds
 
+/**
+ * Manager handling GitHub Releases update queries, progress streaming, SHA-256 verification, and package installs.
+ *
+ * @property httpClient Ktor HTTP client instance.
+ * @property platformUpdater Native platform update installer implementation.
+ * @property repository Prescription repository instance for reading dismissed versions.
+ * @property jsonParser JSON serializer instance.
+ */
 class UpdateManager(
     private val httpClient: HttpClient,
     private val platformUpdater: PlatformUpdater,

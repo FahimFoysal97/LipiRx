@@ -20,6 +20,9 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.android.ext.koin.androidContext
 
+/**
+ * Android Application entry point initializing Koin DI, logging, dynamic app shortcuts, and embedded MCP server.
+ */
 class LipiRxApplication : Application() {
     private val mcpServer: LipiRxMcpServer by inject()
     private val repository: PrescriptionRepository by inject()

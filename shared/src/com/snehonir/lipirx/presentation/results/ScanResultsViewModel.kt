@@ -13,6 +13,15 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.Json
 
+/**
+ * ViewModel managing active prescription scan results, pharmacist reviews, and session state.
+ *
+ * @property sessionState Central session state flow provider.
+ * @property saveScanSummaryUseCase Use case for saving approved scan summaries to local database.
+ * @property formatMedicineSummaryUseCase Use case formatting extracted items into clipboard text.
+ * @property launchPrescriptionPipelineUseCase Use case for initiating prescription scan pipelines.
+ * @property jsonParser JSON serializer instance.
+ */
 class ScanResultsViewModel(
     private val sessionState: PrescriptionSessionState,
     private val saveScanSummaryUseCase: SaveScanSummaryUseCase,

@@ -154,14 +154,23 @@ data class MedicineCardProgress(
 }
 
 /**
- * @param compact When true and the card is finished, it collapses to one line (name, dose pattern,
- * status). Tap to open it; tap the header to collapse again. A card that needs attention keeps its
- * amber border and "To check" badge and shows its note under the dose, so a problem can't hide.
- * @param review Review state while the pharmacist checks the scan. Null means read-only (history),
- * and the card shows no review controls.
- * @param animateAssign True while agents are still working: names and generics type in, the strength
- * pops in and the dose digits roll before they settle, so each agent's result is visibly assigned.
- * @param onShowSource Opens the prescription image so a value can be compared with the paper.
+ * Composable rendering an interactive medicine item card with dosage pills, generic composition tags,
+ * similar Bangladeshi brand chips, and pharmacist review sign-off controls.
+ *
+ * @param index Index position of item in results list.
+ * @param item Medicine item data model.
+ * @param modifier Composable layout modifier.
+ * @param progress Field phase progress tracking model.
+ * @param isEditable True if item fields can be edited in a modal dialog.
+ * @param compact True if compact single-line view mode is enabled.
+ * @param onUpdateItem Save edited medicine item changes callback.
+ * @param reduceMotion True if motion animations are reduced for accessibility.
+ * @param review Pharmacist review check state container.
+ * @param animateAssign True while agents are assigning field values.
+ * @param onConfirmFlag Flagged safety warning confirmation callback.
+ * @param onConfirmDuplicate Duplicate generic warning confirmation callback.
+ * @param onMarkChecked Mark checked callback.
+ * @param onShowSource Opens the prescription image preview.
  */
 @Composable
 fun MedicineItemCard(

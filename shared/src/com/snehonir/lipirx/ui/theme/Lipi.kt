@@ -7,7 +7,9 @@ import androidx.compose.ui.graphics.Color
 
 internal val LocalLipiColors = staticCompositionLocalOf { LightLipiColors }
 
-/** Theme-aware color tokens. Use inside @Composable code, e.g. `Lipi.Primary`. */
+/**
+ * Accessor object exposing theme-aware dynamic color tokens for the Lipi design system.
+ */
 object Lipi {
     val Primary: Color @Composable @ReadOnlyComposable get() = LocalLipiColors.current.primary
     val OnPrimary: Color @Composable @ReadOnlyComposable get() = LocalLipiColors.current.onPrimary

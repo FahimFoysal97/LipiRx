@@ -3,6 +3,36 @@ package com.snehonir.lipirx.domain.model
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
 
+/**
+ * Immutable domain model representing a single extracted and enriched prescription medicine item.
+ *
+ * @property medicineName Brand name written on the prescription image.
+ * @property prescribedBrandFull Full normalized brand name from enrichment.
+ * @property genericName Active generic chemical composition.
+ * @property dosageForm Pharmaceutical form (`tablet`, `capsule`, `syrup`, `drops`, etc.).
+ * @property strengthValue Numerical strength value (e.g. "500").
+ * @property strengthUnit Unit of strength (e.g. "mg").
+ * @property strengthNote Supplementary note if strength was unstated or assumed.
+ * @property doseAmount Single intake dose amount written.
+ * @property doseUnit Unit of administration for single intake.
+ * @property frequencyPerDay Frequency of administration per 24-hour period.
+ * @property schedule Intake schedule string (e.g. "1 + 0 + 1 (ac)").
+ * @property instructions Directions for administration.
+ * @property duration Duration string written on prescription.
+ * @property units Total count of dosage units (tablets, capsules, bottles).
+ * @property unitType Package unit type (`pcs`, `tablets`, `capsules`, `bottle`).
+ * @property totalVolumeNeededMl Calculated liquid volume requirement in ml.
+ * @property patientAgeGroup Target age group (`infant`, `child`, `adult`).
+ * @property confidence Extraction confidence string (`high`, `medium`, `low`).
+ * @property similarBrands List of Bangladeshi brand substitutes.
+ * @property brandRecognized True if prescribed brand was verified against DGDA database.
+ * @property possibleStrengths Available market strength options for this brand.
+ * @property assumedStrength Assumed market strength if unstated on paper.
+ * @property strengthSource Source of strength value (`written`, `assumed`).
+ * @property possibleMisreading Safety auditor warning text if spelling was ambiguous.
+ * @property enrichmentConfidence Confidence of generic/substitute enrichment.
+ * @property needsReview Flag indicating pharmacist review is required.
+ */
 @Serializable
 @Immutable
 data class MedicineItem(

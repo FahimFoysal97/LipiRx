@@ -246,6 +246,12 @@ $traces
 
 // ───────────────────────────── Screen ─────────────────────────────
 
+/**
+ * Screen composable displaying AgentOps forensic execution telemetry accordion cards, sparklines, and benchmark triggers.
+ *
+ * @param viewModel Telemetry ViewModel instance observing trace database flows.
+ * @param onClose Callback closing telemetry view and returning to settings or home.
+ */
 @Composable
 fun AgentTelemetryScreen(
     viewModel: AgentTraceViewModel,

@@ -77,6 +77,11 @@ import com.snehonir.lipirx.ui.theme.Lipi
 import org.jetbrains.compose.resources.stringResource
 
 
+/**
+ * In-app update dialog composable displaying release notes, download progress, and package installer triggers.
+ *
+ * @param updateManager Application update manager instance.
+ */
 @Composable
 fun UpdateDialog(
     updateManager: UpdateManager

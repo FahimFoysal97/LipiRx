@@ -5,6 +5,9 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
+/**
+ * Builds and initializes [LipiRxRoomDatabase] instance using KMP bundled SQLite driver and IO dispatcher context.
+ */
 fun getRoomDatabase(builder: RoomDatabase.Builder<LipiRxRoomDatabase>): LipiRxRoomDatabase {
     return builder
         .setDriver(BundledSQLiteDriver())

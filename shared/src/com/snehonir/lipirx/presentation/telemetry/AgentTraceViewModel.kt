@@ -7,6 +7,12 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 
+/**
+ * ViewModel observing reactive AgentOps forensic execution traces and triggering benchmark evaluation runs.
+ *
+ * @property repository Prescription repository providing reactive trace flows.
+ * @property rxAgentEvaluator Automated evaluation suite runner instance.
+ */
 class AgentTraceViewModel(
     private val repository: PrescriptionRepository,
     private val rxAgentEvaluator: RxAgentEvaluator? = null

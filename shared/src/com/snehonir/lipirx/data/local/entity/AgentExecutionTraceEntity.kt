@@ -5,6 +5,9 @@ import androidx.room3.PrimaryKey
 import com.snehonir.lipirx.data.local.formatEpochMillisToDateTime
 import kotlinx.serialization.Serializable
 
+/**
+ * SQLite database entity storing AgentOps forensic execution trace logs.
+ */
 @Serializable
 @Entity(tableName = "AgentExecutionTrace")
 data class AgentExecutionTraceEntity(
@@ -22,6 +25,7 @@ data class AgentExecutionTraceEntity(
     val isSuccess: Boolean,
     val errorMessage: String = ""
 ) {
+    /** Localized formatted date-time string. */
     val formattedDateTime: String
         get() = formatEpochMillisToDateTime(timestamp)
 }

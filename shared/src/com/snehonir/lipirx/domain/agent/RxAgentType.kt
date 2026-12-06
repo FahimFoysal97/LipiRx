@@ -20,6 +20,9 @@ import com.snehonir.lipirx.ui.theme.icons.SupervisorAgentVectorIcon
 import com.snehonir.lipirx.ui.theme.icons.VisionOcrAgentVectorIcon
 import org.jetbrains.compose.resources.StringResource
 
+/**
+ * Enumeration of specialized multi-agent roles and worker tools.
+ */
 enum class RxAgentType(
     val id: String,
     val displayNameRes: StringResource,

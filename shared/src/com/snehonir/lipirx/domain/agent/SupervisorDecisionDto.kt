@@ -2,6 +2,7 @@ package com.snehonir.lipirx.domain.agent
 
 import kotlinx.serialization.Serializable
 
+/** Internal data transfer object for deserializing LLM supervisor decision outputs. */
 @Serializable
 internal data class SupervisorDecisionDto(
     val nextAgent: String? = null,

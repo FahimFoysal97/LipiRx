@@ -7,15 +7,24 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentList
 
+/** Scanned medicine preview item container. */
 data class ScanMedicine(
     val name: String,
     val strength: String = ""
 )
 
+/** Real-time pipeline execution state events emitted during multi-agent orchestration. */
 sealed interface PipelineEvent {
+    /** Supervisor planning turn event. */
     data class Planning(val reasoning: String = "") : PipelineEvent
+
+    /** Worker tool dispatch event. */
     data class Dispatched(val agents: List<RxAgentType>, val reasoning: String) : PipelineEvent
+
+    /** Worker tool execution progress percentage event. */
     data class WorkerPercent(val agent: RxAgentType, val percent: Int) : PipelineEvent
+
+    /** Worker tool completion event. */
     data class WorkerFinished(
         val agent: RxAgentType,
         val success: Boolean,
@@ -24,9 +33,14 @@ sealed interface PipelineEvent {
         val medicines: List<ScanMedicine> = emptyList(),
         val substituteCount: Int = 0
     ) : PipelineEvent
+
     /** Latest full item list after a worker (or parallel merge) finished. Not reduced into progress. */
     data class ItemsUpdated(val items: List<MedicineItem>) : PipelineEvent
+
+    /** Pipeline finalizing state event. */
     data class Finalizing(val reasoning: String = "") : PipelineEvent
+
+    /** Pipeline suspended at Pharmacist Approval Gate event. */
     data class Suspended(val reasoning: String = "") : PipelineEvent
 }
 
